@@ -408,7 +408,7 @@ function openSheet(html) {
   h.innerHTML = '<div class="ovl" data-act="ovl"><div class="sheet" role="dialog"><div class="grab"></div>' + html + '</div></div>';
   document.body.style.overflow = 'hidden';
 }
-function closeSheet() { var h = qs('sheetHost'); if (h) h.innerHTML = ''; document.body.style.overflow = ''; S.sheetFn = null; }
+function closeSheet() { S.openOrderId = null; var h = qs('sheetHost'); if (h) h.innerHTML = ''; document.body.style.overflow = ''; S.sheetFn = null; }
 function sheetOpen() { return !!qs('sheetHost').firstChild; }
 function openMore() {
   var m = MORE[role()] || [];
@@ -802,6 +802,7 @@ function chime() {
 }
 function openPopup() {
   if (!S.user || S.popShown) return;
+  if (qs('sheetHost') && qs('sheetHost').innerHTML) { S.popShown = true; return; }
   var r = reminders();
   if (!r.length && !D('orders').length && S.popTries++ < 6) { setTimeout(openPopup, 800); return; }
   S.popShown = true;
@@ -921,7 +922,7 @@ function msgCrew(o, lg) {
 
 /* ---------- order detail ---------- */
 function openOrder(id) {
-  var o = byId('orders', id); if (!o) return;
+  var o = byId('orders', id); if (!o) return; S.openOrderId = id; setTimeout(function () { lazyTx(id); }, 50);
   var st = stLabel(o), canSales = is('sales', 'owner'), canProd = is('production', 'owner'), canFit = is('fitting', 'owner');
   var h = '<div class="row sp"><h2>' + esc(o.no) + '</h2><span class="chip ' + st[0] + '">' + esc(st[1]) + '</span></div>';
   h += '<div class="card"><b>' + esc(o.custName) + '</b>' + (o.custPlace ? '<div class="sm mut">' + esc(o.custPlace) + '</div>' : '') +
@@ -1474,18 +1475,27 @@ ACT['tx-fill'] = function (el) {
 };
 /* background translation of saved order texts (best effort, one after another) */
 function txFields(col, id, jobs) {
-  var chain = Promise.resolve();
+  var chain = Promise.resolve(); chain.changed = false;
   jobs.forEach(function (j) {
-    chain = chain.then(function () { var c = byId(col, id); if (!c) return; var t = j.get(c); if (!t || (j.has && j.has(c, t))) return; return trAll(t).then(function (m) { var d = byId(col, id); if (d && j.get(d) === t && Object.keys(m).length) j.set(d, m, t); }); });
+    chain = chain.then(function () { var c = byId(col, id); if (!c) return; var t = j.get(c); if (!t || (j.has && j.has(c, t))) return; return trAll(t).then(function (m) { var d = byId(col, id); if (d && j.get(d) === t && Object.keys(m).length) { j.set(d, m, t); txFields.changed = true; } }); });
   });
+  return chain;
+}
+function txFull(m) { return TLS.every(function (l) { return !!m[l[0]]; }); }
+/* translate any note that still lacks a translation, when an order is opened */
+function lazyTx(id) {
+  S.txTried = S.txTried || {}; var o = byId('orders', id); if (!o || S.txTried[id] || S.demo === 'off') return;
+  var need = (o.notes && !(o.notesTx && o.notesSrc === o.notes && txFull(o.notesTx))) || (o.lines || []).some(function (l) { return l.note && !(l.ntx && l.nsrc === l.note && txFull(l.ntx)); });
+  if (!need) return; S.txTried[id] = 1; txFields.changed = false;
+  var pr = txOrder(id); if (pr && pr.then) pr.then(function () { if (txFields.changed) setTimeout(function () { if (S.openOrderId === id) openOrder(id); }, 300); });
 }
 function txOrder(id) {
   var o = byId('orders', id); if (!o) return;
-  var jobs = [{ get: function (c) { return c.notes; }, has: function (c, t) { return c.notesTx && c.notesSrc === t; }, set: function (c, m, t) { upd('orders', id, { notesTx: m, notesSrc: t }); } }];
+  var jobs = [{ get: function (c) { return c.notes; }, has: function (c, t) { return c.notesTx && c.notesSrc === t && txFull(c.notesTx); }, set: function (c, m, t) { upd('orders', id, { notesTx: m, notesSrc: t }); } }];
   (o.lines || []).forEach(function (l, i) {
-    jobs.push({ get: function (c) { return c.lines && c.lines[i] && c.lines[i].note; }, has: function (c, t) { return c.lines[i].ntx && c.lines[i].nsrc === t; }, set: function (c, m, t) { var ls = clone(c.lines); ls[i].ntx = m; ls[i].nsrc = t; upd('orders', id, { lines: ls }); } });
+    jobs.push({ get: function (c) { return c.lines && c.lines[i] && c.lines[i].note; }, has: function (c, t) { return c.lines[i].ntx && c.lines[i].nsrc === t && txFull(c.lines[i].ntx); }, set: function (c, m, t) { var ls = clone(c.lines); ls[i].ntx = m; ls[i].nsrc = t; upd('orders', id, { lines: ls }); } });
   });
-  txFields('orders', id, jobs);
+  return txFields('orders', id, jobs);
 }
 function txReason(id, f) { txFields('orders', id, [{ get: function (c) { return c[f]; }, set: function (c, m, t) { var u = {}; u[f + 'Tx'] = m; upd('orders', id, u); } }]); }
 function noticeTab(n) {
