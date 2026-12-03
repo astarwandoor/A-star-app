@@ -26,6 +26,7 @@ h1,h2,h3{margin:0}
 .hdr .ttl small{color:var(--mut);font-size:11.5px}
 .ibtn{border:1px solid var(--line);background:var(--surf);border-radius:10px;min-width:38px;height:38px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600}
 .wrap{padding:12px 14px;max-width:760px;margin:0 auto}
+.ddl{position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--surf);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:260px;overflow:auto;margin-top:4px}.ddl button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:11px 12px;font:inherit;cursor:pointer}.ddl button:last-child{border-bottom:0}.ddl .mut{color:var(--mut);font-size:12px}
 .card{background:var(--surf);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:10px}
 .card.tap{cursor:pointer}
 .card h3{font-size:15px;margin-bottom:6px}
@@ -454,9 +455,12 @@ function notify(to, text, o) {
   var id = uid('al');
   var rec = { t: Date.now(), text: text, kind: o.urgent ? 'urgent' : 'info', to: to, by: myKey(), byName: myName(), orderId: o.orderId || '', status: 'open', readBy: {} };
   if (o.k) { rec.k = o.k; rec.pre = o.pre || ''; } else if (T.last && T.last.s === text && T.last.a) { rec.k = T.last.k; rec.a = T.last.a; }
+  if (!rec.k && o.pre) rec.pre = o.pre;
+  if (o.tx) rec.tx = o.tx;
   put('alerts', id, rec);
+  return id;
 }
-function alertText(a) { return a.k && (L.en[a.k] || (L[S.lang] && L[S.lang][a.k])) ? (a.pre || '') + T(a.k, a.a) : a.text; }
+function alertText(a) { return a.k && (L.en[a.k] || (L[S.lang] && L[S.lang][a.k])) ? (a.pre || '') + T(a.k, a.a) : (a.tx && a.tx[S.lang] ? (a.pre || '') + a.tx[S.lang] : a.text); }
 function alertForMe(a) {
   if (!a || !a.to) return false;
   var mine = a.to.indexOf('all') >= 0 || a.to.indexOf(role()) >= 0 || (S.user.staffId && a.to.indexOf(S.user.staffId) >= 0);
@@ -607,7 +611,7 @@ ACT['demo-reset'] = function () { DB.reset(); seedDemo(DB); toast('Demo data res
     ['photo', 'Photo', 'ഫോട്ടോ', 'फोटो'], ['yes', 'Yes', 'അതെ', 'हाँ'], ['pending', 'Pending', 'കാത്തിരിക്കുന്നു', 'लंबित'], ['noPending', 'Nothing pending', 'ഒന്നും ബാക്കിയില്ല', 'कुछ लंबित नहीं'], ['approve', 'Approve', 'അംഗീകരിക്കുക', 'मंजूर करें'], ['reject', 'Reject', 'നിരസിക്കുക', 'नामंजूर'],
     ['typeMsg', 'Type a message', 'സന്ദേശം എഴുതുക', 'संदेश लिखें'], ['needName', 'Name is required', 'പേര് വേണം', 'नाम जरूरी है'], ['enterAmount', 'Enter amount', 'തുക നൽകുക', 'रकम डालें'], ['copied', 'Copied', 'കോപ്പി ചെയ്തു', 'कॉपी हुआ'],
     // ---- statuses
-    ['st_new', 'New', 'പുതിയത്', 'नया'], ['st_ready', 'Ready', 'റെഡി', 'तैयार'], ['st_fitted', 'Fitted / delivered', 'ഫിറ്റ് ചെയ്തു', 'फिट हो गया'], ['st_closed', 'Closed', 'ക്ലോസ്ഡ്', 'बंद'], ['st_cancelled', 'Cancelled', 'റദ്ദാക്കി', 'रद्द'],
+    ['st_new', 'New', 'പുതിയത്', 'नया'], ['st_ready', 'Production ready', 'പ്രൊഡക്ഷൻ റെഡി', 'प्रोडक्शन तैयार'], ['st_fitted', 'Fitted / delivered', 'ഫിറ്റ് ചെയ്തു', 'फिट हो गया'], ['st_closed', 'Closed', 'ക്ലോസ്ഡ്', 'बंद'], ['st_cancelled', 'Cancelled', 'റദ്ദാക്കി', 'रद्द'],
     ['st_P', 'Present', 'ഹാജർ', 'हाजिर'], ['st_H', 'Half day', 'അര ദിവസം', 'आधा दिन'], ['st_F', 'Fitting duty', 'ഫിറ്റിംഗ് ഡ്യൂട്ടി', 'फिटिंग ड्यूटी'], ['st_A', 'Absent', 'ഹാജരില്ല', 'अनुपस्थित'], ['st_L', 'Leave', 'ലീവ്', 'छुट्टी'],
     ['ps_to-buy', 'To buy', 'വാങ്ങണം', 'खरीदना है'], ['ps_picked', 'Picked up', 'എടുത്തു', 'उठा लिया'], ['ps_bought', 'Bill added', 'ബിൽ ചേർത്തു', 'बिल जुड़ा'],
     ['rs_pending', 'Pending', 'കാത്തിരിക്കുന്നു', 'लंबित'], ['rs_approved', 'Approved', 'അംഗീകരിച്ചു', 'मंजूर'], ['rs_rejected', 'Rejected', 'നിരസിച്ചു', 'नामंजूर'],
@@ -619,8 +623,8 @@ ACT['demo-reset'] = function () { DB.reset(); seedDemo(DB); toast('Demo data res
     ['fitDate', 'Fitting date', 'ഫിറ്റിംഗ് തീയതി', 'फिटिंग की तारीख'], ['prodDate', 'Production date', 'പ്രൊഡക്ഷൻ തീയതി', 'प्रोडक्शन की तारीख'], ['prodDateHint', 'Default: one day before fitting', 'സാധാരണ: ഫിറ്റിംഗിന് ഒരു ദിവസം മുമ്പ്', 'सामान्य: फिटिंग से एक दिन पहले'],
     ['produceBy', 'Produce by', 'ഉണ്ടാക്കേണ്ട തീയതി', 'बनाने की तारीख'], ['fitOn', 'Fit on', 'ഫിറ്റിംഗ്', 'फिटिंग'], ['badDates', 'Production date must not be after fitting date', 'പ്രൊഡക്ഷൻ തീയതി ഫിറ്റിംഗിന് ശേഷം ആകരുത്', 'प्रोडक्शन की तारीख फिटिंग के बाद नहीं हो सकती'],
     ['needFitDate', 'Select fitting date', 'ഫിറ്റിംഗ് തീയതി തിരഞ്ഞെടുക്കുക', 'फिटिंग की तारीख चुनें'], ['needItems', 'Add at least one item', 'ഒരു ഐറ്റം എങ്കിലും ചേർക്കുക', 'कम से कम एक आइटम जोड़ें'], ['needCust', 'Customer name is required', 'കസ്റ്റമറുടെ പേര് വേണം', 'ग्राहक का नाम जरूरी है'],
-    ['prodOkBtn', 'Production OK', 'പ്രൊഡക്ഷൻ OK', 'प्रोडक्शन OK'], ['prodNoBtn', 'Production NOT OK', 'പ്രൊഡക്ഷൻ പറ്റില്ല', 'प्रोडक्शन नहीं हो सकता'], ['prodYes', 'Production OK', 'പ്രൊഡക്ഷൻ OK', 'प्रोडक्शन OK'], ['prodNo', 'Production NOT OK', 'പ്രൊഡക്ഷൻ പറ്റില്ല', 'प्रोडक्शन नहीं हो सकता'],
-    ['waitProd', 'Waiting for production', 'പ്രൊഡക്ഷൻ കാത്തിരിക്കുന്നു', 'प्रोडक्शन का इंतजार'], ['markReady', 'Mark ready', 'റെഡി ആക്കുക', 'तैयार करें'], ['readyN', 'Ready', 'റെഡി', 'तैयार'],
+    ['prodOkBtn', 'Production ongoing', 'പ്രൊഡക്ഷൻ ഓൺഗോയിങ്', 'प्रोडक्शन जारी है'], ['prodNoBtn', 'Production NOT OK', 'പ്രൊഡക്ഷൻ പറ്റില്ല', 'प्रोडक्शन नहीं हो सकता'], ['prodYes', 'Production ongoing', 'പ്രൊഡക്ഷൻ ഓൺഗോയിങ്', 'प्रोडक्शन जारी है'], ['prodNo', 'Production NOT OK', 'പ്രൊഡക്ഷൻ പറ്റില്ല', 'प्रोडक्शन नहीं हो सकता'],
+    ['waitProd', 'Waiting for production', 'പ്രൊഡക്ഷൻ കാത്തിരിക്കുന്നു', 'प्रोडक्शन का इंतजार'], ['markReady', 'Production ready', 'പ്രൊഡക്ഷൻ റെഡി', 'प्रोडक्शन तैयार'], ['readyN', 'Ready', 'റെഡി', 'तैयार'],
     ['fitOkBtn', 'OK for date', 'ഈ തീയതിക്ക് OK', 'इस तारीख के लिए OK'], ['fitNoBtn', 'Cannot go', 'പോകാൻ പറ്റില്ല', 'नहीं जा सकते'], ['fitYes', 'Fitting OK', 'ഫിറ്റിംഗ് OK', 'फिटिंग OK'], ['fitDelay', 'Fitting cannot go', 'ഫിറ്റിംഗ് പോകില്ല', 'फिटिंग नहीं जाएगी'], ['markFitted', 'Fitted / delivered', 'ഫിറ്റ് ചെയ്തു / ഡെലിവർ ചെയ്തു', 'फिट / डिलीवर हो गया'],
     ['closeOrder', 'Close order', 'ഓർഡർ ക്ലോസ് ചെയ്യുക', 'ऑर्डर बंद करें'], ['delOrder', 'Delete order permanently', 'ഓർഡർ പൂർണമായി ഡിലീറ്റ് ചെയ്യുക', 'ऑर्डर हमेशा के लिए हटाएं'], ['delOrderWarn', 'This removes the order and its history for good. It cannot be undone.', 'ഈ ഓർഡറും ഹിസ്റ്ററിയും എന്നെന്നേക്കുമായി മാറും. തിരികെ കിട്ടില്ല.', 'यह ऑर्डर और उसका इतिहास हमेशा के लिए हट जाएगा।'], ['cancelOrder', 'Cancel order', 'ഓർഡർ റദ്ദാക്കുക', 'ऑर्डर रद्द करें'], ['editReschedule', 'Change dates', 'തീയതി മാറ്റുക', 'तारीख बदलें'], ['setExact', 'Set date', 'തീയതി നൽകുക', 'तारीख तय करें'],
     ['pickCrew', 'Choose crew', 'ടീമിനെ തിരഞ്ഞെടുക്കുക', 'टीम चुनें'], ['crew', 'Crew', 'ടീം', 'टीम'], ['crewN', '{n} people', '{n} പേർ', '{n} लोग'], ['vehicle', 'Vehicle', 'വാഹനം', 'गाड़ी'], ['driver', 'Driver', 'ഡ്രൈവർ', 'ड्राइवर'], ['fitCost', 'Fitting cost (owner only)', 'ഫിറ്റിംഗ് ചെലവ് (ഉടമയ്ക്ക് മാത്രം)', 'फिटिंग खर्च (सिर्फ मालिक)'], ['addFitCost', 'Add fitting cost', 'ഫിറ്റിംഗ് ചെലവ് ചേർക്കുക', 'फिटिंग खर्च जोड़ें'],
@@ -629,7 +633,7 @@ ACT['demo-reset'] = function () { DB.reset(); seedDemo(DB); toast('Demo data res
     ['items', 'items', 'ഐറ്റങ്ങൾ', 'आइटम'], ['noItems', 'No items yet', 'ഐറ്റം ഒന്നും ഇല്ല', 'अभी कोई आइटम नहीं'], ['qty', 'Qty', 'എണ്ണം', 'मात्रा'], ['inStock', 'In stock', 'സ്റ്റോക്കിൽ ഉണ്ട്', 'स्टॉक में है'], ['notInStock', 'Not in stock', 'സ്റ്റോക്കിൽ ഇല്ല', 'स्टॉक में नहीं'], ['inStockAuto', 'All in stock — auto OK', 'എല്ലാം സ്റ്റോക്കിൽ — ഓട്ടോ OK', 'सब स्टॉक में — ऑटो OK'],
     ['custName', 'Customer name', 'കസ്റ്റമറുടെ പേര്', 'ग्राहक का नाम'], ['custGst', 'Customer GSTIN (optional)', 'കസ്റ്റമർ GSTIN (ഓപ്ഷണൽ)', 'ग्राहक GSTIN (वैकल्पिक)'], ['msgLang', 'Message language', 'സന്ദേശ ഭാഷ', 'संदेश की भाषा'],
     ['nNewOrder', 'New order {no} · {c} · fitting {f}', 'പുതിയ ഓർഡർ {no} · {c} · ഫിറ്റിംഗ് {f}', 'नया ऑर्डर {no} · {c} · फिटिंग {f}'], ['nResched', 'Dates changed {no} · {c} · produce {p} · fit {f}', 'തീയതി മാറി {no} · {c} · പ്രൊഡക്ഷൻ {p} · ഫിറ്റിംഗ് {f}', 'तारीख बदली {no} · {c} · प्रोडक्शन {p} · फिटिंग {f}'],
-    ['nProdOk', 'Production OK: {no} · {c}', 'പ്രൊഡക്ഷൻ OK: {no} · {c}', 'प्रोडक्शन OK: {no} · {c}'], ['nProdNo', 'Production NOT OK: {no} · {c} — {r}', 'പ്രൊഡക്ഷൻ പറ്റില്ല: {no} · {c} — {r}', 'प्रोडक्शन नहीं: {no} · {c} — {r}'], ['nReady', 'Ready: {no} · {c}', 'റെഡി: {no} · {c}', 'तैयार: {no} · {c}'],
+    ['nProdOk', 'Production ongoing: {no} · {c}', 'പ്രൊഡക്ഷൻ ഓൺഗോയിങ്: {no} · {c}', 'प्रोडक्शन जारी है: {no} · {c}'], ['nProdNo', 'Production NOT OK: {no} · {c} — {r}', 'പ്രൊഡക്ഷൻ പറ്റില്ല: {no} · {c} — {r}', 'प्रोडक्शन नहीं: {no} · {c} — {r}'], ['nReady', 'Ready: {no} · {c}', 'റെഡി: {no} · {c}', 'तैयार: {no} · {c}'],
     ['nFitOk', 'Fitting OK: {no} on {d}', 'ഫിറ്റിംഗ് OK: {no} {d}', 'फिटिंग OK: {no} {d}'], ['nFitNo', 'Fitting cannot go: {no} ({d}) — {r}', 'ഫിറ്റിംഗ് പോകില്ല: {no} ({d}) — {r}', 'फिटिंग नहीं जाएगी: {no} ({d}) — {r}'], ['nFitted', 'Fitted / delivered: {no} · {c}', 'ഫിറ്റ് ചെയ്തു: {no} · {c}', 'फिट हो गया: {no} · {c}'], ['nCancel', 'Order cancelled: {no} · {c}', 'ഓർഡർ റദ്ദാക്കി: {no} · {c}', 'ऑर्डर रद्द: {no} · {c}'],
     // ---- home reminders
     ['reminders', 'Reminders', 'ഓർമ്മപ്പെടുത്തൽ', 'याद दिलाना'], ['presentToday', 'Today', 'ഇന്ന്', 'आज'], ['fitToday', 'Fitting today', 'ഇന്ന് ഫിറ്റിംഗ്', 'आज फिटिंग'], ['fitNext7', 'Next 7 days', 'അടുത്ത 7 ദിവസം', 'अगले 7 दिन'], ['dueTom', 'Due tomorrow', 'നാളെ വേണം', 'कल चाहिए'], ['salesMonth', 'This month sales', 'ഈ മാസത്തെ വിൽപ്പന', 'इस महीने की बिक्री'],
@@ -642,7 +646,7 @@ ACT['demo-reset'] = function () { DB.reset(); seedDemo(DB); toast('Demo data res
     ['code', 'Code', 'കോഡ്', 'कोड'], ['category', 'Category', 'വിഭാഗം', 'श्रेणी'], ['height', 'Height', 'ഉയരം', 'ऊंचाई'], ['width', 'Width', 'വീതി', 'चौड़ाई'], ['size', 'Size (H × W)', 'വലിപ്പം (ഉയരം × വീതി)', 'साइज (ऊंचाई × चौड़ाई)'], ['unit', 'Unit', 'യൂണിറ്റ്', 'यूनिट'], ['stock', 'Stock', 'സ്റ്റോക്ക്', 'स्टॉक'],
     ['sellPrice', 'Selling price', 'വിൽപ്പന വില', 'बिक्री भाव'], ['costPrice', 'Cost price (owner only)', 'ഉണ്ടാക്കുന്ന ചെലവ് (ഉടമയ്ക്ക് മാത്രം)', 'लागत (सिर्फ मालिक)'], ['rate', 'Rate', 'നിരക്ക്', 'भाव'], ['codeExists', 'Code already exists', 'കോഡ് മുമ്പേ ഉണ്ട്', 'कोड पहले से है'], ['activeProduct', 'Active', 'ആക്റ്റീവ്', 'चालू'],
     ['finishedGoods', 'Finished goods', 'റെഡി സാധനങ്ങൾ', 'तैयार माल'], ['materials', 'Raw materials', 'അസംസ്കൃത വസ്തുക്കൾ', 'कच्चा माल'], ['stockLog', 'Stock log', 'സ്റ്റോക്ക് ലോഗ്', 'स्टॉक लॉग'], ['adjustStock', 'Update stock', 'സ്റ്റോക്ക് മാറ്റുക', 'स्टॉक बदलें'], ['setStock', 'Set stock', 'സ്റ്റോക്ക് നൽകുക', 'स्टॉक डालें'], ['current', 'Current', 'ഇപ്പോൾ', 'अभी'], ['addRemove', 'Add / remove', 'കൂട്ടുക / കുറയ്ക്കുക', 'जोड़ें / घटाएं'],
-    ['makeBuyList', 'Make purchase list', 'വാങ്ങാനുള്ളവ ലിസ്റ്റ് ആക്കുക', 'खरीद सूची बनाएं'], ['needStock', 'Stock needed', 'വേണ്ട സ്റ്റോക്ക്', 'ज़रूरी स्टॉक'], ['lack', 'Short', 'കുറവ്', 'कमी'], ['mainShop', 'Main shop', 'പ്രധാന കട', 'मुख्य दुकान'], ['autoShop', 'Auto (from past purchases)', 'തനിയെ (മുമ്പത്തെ പർച്ചേസ് നോക്കി)', 'ऑटो'], ['editMaterial', 'Edit material', 'മെറ്റീരിയൽ തിരുത്തുക', 'सामग्री बदलें'], ['nothingShort', 'Nothing is short in stock', 'സ്റ്റോക്കിൽ കുറവുള്ളതൊന്നുമില്ല', 'कोई कमी नहीं'], ['planHint', 'Change the quantity, shop, or remove a line. Then make the slips.', 'അളവ്, കട മാറ്റാം, വേണ്ടാത്തത് ഒഴിവാക്കാം. ശേഷം സ്ലിപ്പ് ഉണ്ടാക്കുക.', 'मात्रा/दुकान बदलें, फिर पर्ची बनाएं।'], ['noShop', 'No shop chosen', 'കട തിരഞ്ഞെടുത്തിട്ടില്ല', 'दुकान नहीं चुनी'], ['makeSlips', 'Make purchase slips', 'പർച്ചേസ് സ്ലിപ്പ് ഉണ്ടാക്കുക', 'पर्ची बनाएं'], ['slipsMade', '{n} purchase slip(s) made', '{n} പർച്ചേസ് സ്ലിപ്പ് ഉണ്ടാക്കി', '{n} पर्ची बनी'], ['addMaterial', 'Add material', 'മെറ്റീരിയൽ ചേർക്കുക', 'सामग्री जोड़ें'], ['noMaterials', 'No materials', 'മെറ്റീരിയൽ ഇല്ല', 'कोई सामग्री नहीं'], ['toProduce', 'To produce', 'ഉണ്ടാക്കാനുള്ളത്', 'बनाना है'], ['history', 'History', 'ചരിത്രം', 'इतिहास'], ['min', 'Minimum', 'കുറഞ്ഞത്', 'न्यूनतम'],
+    ['makeBuyList', 'Make purchase list', 'വാങ്ങാനുള്ളവ ലിസ്റ്റ് ആക്കുക', 'खरीद सूची बनाएं'], ['needStock', 'Stock needed', 'വേണ്ട സ്റ്റോക്ക്', 'ज़रूरी स्टॉक'], ['lack', 'Short', 'കുറവ്', 'कमी'], ['mainShop', 'Main shop', 'പ്രധാന കട', 'मुख्य दुकान'], ['autoShop', 'Auto (from past purchases)', 'തനിയെ (മുമ്പത്തെ പർച്ചേസ് നോക്കി)', 'ऑटो'], ['editMaterial', 'Edit material', 'മെറ്റീരിയൽ തിരുത്തുക', 'सामग्री बदलें'], ['nothingShort', 'Nothing is short in stock', 'സ്റ്റോക്കിൽ കുറവുള്ളതൊന്നുമില്ല', 'कोई कमी नहीं'], ['planHint', 'Change the quantity, shop, or remove a line. Then make the slips.', 'അളവ്, കട മാറ്റാം, വേണ്ടാത്തത് ഒഴിവാക്കാം. ശേഷം സ്ലിപ്പ് ഉണ്ടാക്കുക.', 'मात्रा/दुकान बदलें, फिर पर्ची बनाएं।'], ['noShop', 'No shop chosen', 'കട തിരഞ്ഞെടുത്തിട്ടില്ല', 'दुकान नहीं चुनी'], ['makeSlips', 'Make purchase slips', 'പർച്ചേസ് സ്ലിപ്പ് ഉണ്ടാക്കുക', 'पर्ची बनाएं'], ['slipsMade', '{n} purchase slip(s) made', '{n} പർച്ചേസ് സ്ലിപ്പ് ഉണ്ടാക്കി', '{n} पर्ची बनी'], ['translateBtn', 'Translate to the other languages', 'മറ്റ് ഭാഷകളിലേക്ക് തർജ്ജമ ചെയ്യുക', 'दूसरी भाषाओं में अनुवाद करें'], ['trWorking', 'Translating…', 'തർജ്ജമ ചെയ്യുന്നു…', 'अनुवाद हो रहा है…'], ['trCheck', 'Please check the translation before posting.', 'പോസ്റ്റ് ചെയ്യുന്നതിന് മുമ്പ് തർജ്ജമ നോക്കൂ.', 'पोस्ट से पहले अनुवाद देख लें।'], ['trFail', 'Could not translate some. Type those yourself.', 'ചിലത് തർജ്ജമ ആയില്ല. അവ സ്വയം എഴുതൂ.', 'कुछ का अनुवाद नहीं हुआ। खुद लिखें।'], ['datePassed', 'Date passed', 'തീയതി കഴിഞ്ഞു', 'तारीख निकल गई'], ['langHint', 'Write in one language, the others can be translated.', 'ഒരു ഭാഷയിൽ എഴുതിയാൽ മതി, മറ്റുള്ളവ തർജ്ജമ ചെയ്യാം.', 'एक भाषा में लिखें, बाकी का अनुवाद हो सकता है।'], ['searchItem', 'Type to search item…', 'ഐറ്റം തിരയാൻ ടൈപ്പ് ചെയ്യൂ…', 'आइटम खोजने के लिए लिखें…'], ['addAsNew', 'Add as new item', 'പുതിയ ഐറ്റമായി ചേർക്കുക', 'नया आइटम जोड़ें'], ['noMatch', 'No saved item found', 'സേവ് ചെയ്ത ഐറ്റം കണ്ടില്ല', 'कोई आइटम नहीं मिला'], ['addMaterial', 'Add material', 'മെറ്റീരിയൽ ചേർക്കുക', 'सामग्री जोड़ें'], ['noMaterials', 'No materials', 'മെറ്റീരിയൽ ഇല്ല', 'कोई सामग्री नहीं'], ['toProduce', 'To produce', 'ഉണ്ടാക്കാനുള്ളത്', 'बनाना है'], ['history', 'History', 'ചരിത്രം', 'इतिहास'], ['min', 'Minimum', 'കുറഞ്ഞത്', 'न्यूनतम'],
     ['newPurchase', 'New purchase', 'പുതിയ വാങ്ങൽ', 'नई खरीद'], ['editPurchase', 'Edit purchase', 'വാങ്ങൽ തിരുത്തുക', 'खरीद बदलें'], ['noPurchases', 'No purchases', 'വാങ്ങലുകൾ ഇല്ല', 'कोई खरीद नहीं'], ['shops', 'Shops', 'കടകൾ', 'दुकानें'], ['shop', 'Shop', 'കട', 'दुकान'], ['shopName', 'Shop name', 'കടയുടെ പേര്', 'दुकान का नाम'], ['addShop', 'Add shop', 'കട ചേർക്കുക', 'दुकान जोड़ें'], ['editShop', 'Edit shop', 'കട തിരുത്തുക', 'दुकान बदलें'], ['noShops', 'No shops', 'കടകൾ ഇല്ല', 'कोई दुकान नहीं'], ['suppliesWhat', 'Supplies', 'നൽകുന്നത്', 'क्या देते हैं'],
     ['toBuy', 'To buy', 'വാങ്ങണം', 'खरीदना है'], ['pickups', 'Pickups', 'പിക്കപ്പ്', 'पिकअप'], ['markPicked', 'Picked up', 'എടുത്തു', 'उठा लिया'], ['recordBill', 'Add bill', 'ബിൽ ചേർക്കുക', 'बिल जोड़ें'], ['billAmt', 'Bill amount', 'ബിൽ തുക', 'बिल की रकम'], ['billPhoto', 'Bill photo', 'ബിൽ ഫോട്ടോ', 'बिल की फोटो'], ['addToMaterials', 'Add items to materials stock', 'ഐറ്റങ്ങൾ മെറ്റീരിയൽ സ്റ്റോക്കിൽ ചേർക്കുക', 'आइटम सामग्री स्टॉक में जोड़ें'], ['bought', 'Bought', 'വാങ്ങി', 'खरीदा'], ['quickItems', 'Saved items (tap to add)', 'സ്ഥിരം ഐറ്റങ്ങൾ (അമർത്തി ചേർക്കുക)', 'पहले के आइटम (दबाकर जोड़ें)'], ['repeatOrder', 'Repeat this purchase', 'ഇതേ വാങ്ങൽ വീണ്ടും', 'यही खरीद दोबारा'],
     ['waShop', 'WhatsApp shop', 'കടയ്ക്ക് വാട്സ്ആപ്പ്', 'दुकान को व्हाट्सऐप'], ['waSlip', 'Pickup slip', 'പിക്കപ്പ് സ്ലിപ്', 'पिकअप पर्ची'], ['nPickup', 'Pickup: {no} from {s}', 'പിക്കപ്പ്: {no} — {s}', 'पिकअप: {no} — {s}'], ['nPicked', 'Picked up: {no} from {s}', 'എടുത്തു: {no} — {s}', 'उठा लिया: {no} — {s}'],
@@ -702,10 +706,11 @@ function seedDemo(DB) {
   var cu = [['c1', 'Green Valley School', '9447000001', 'Manjeri'], ['c2', 'Sunrise Apartments', '9447000002', 'Kozhikode'], ['c3', 'Hotel Palm Resort', '9447000003', 'Kottakkal']];
   cu.forEach(function (c) { set('customers', c[0], { name: c[1], phone: c[2], place: c[3], addr: c[3], gstin: '', lang: 'en', createdAt: now }); });
   function ln(pid, q) { var p = CAT36.filter(function (c) { return c[0].replace('-', '') === pid; })[0]; return { pid: pid, code: p[0], name: p[1], qty: q, h: '', w: '', note: '' }; }
-  set('orders', 'o1', { no: 'ORD-0001', custId: 'c1', custName: 'Green Valley School', custPhone: '9447000001', custPlace: 'Manjeri', lines: [ln('AS02', 2), ln('AS07', 1)], fitDate: addDays(t, 1), prodDate: t, prodOk: 'ok', prodBy: 'Rafeeq', fitOk: null, fitCrew: [], status: 'new', history: [], createdAt: now - 5000, createdBy: 'Anil' });
+  set('orders', 'o1', { no: 'ORD-0001', custId: 'c1', custName: 'Green Valley School', custPhone: '9447000001', custPlace: 'Manjeri', lines: [ln('AS02', 2), ln('AS07', 1)], fitDate: addDays(t, 1), prodDate: t, prodOk: 'ok', prodBy: 'Rafeeq', fitOk: null, fitCrew: [], status: 'new', notes: 'ഈ പ്രശ്നം മാറ്റണം, ഇന്ന് തന്നെ റെഡി ആക്കണം', notesTx: { ml: 'ഈ പ്രശ്നം മാറ്റണം, ഇന്ന് തന്നെ റെഡി ആക്കണം', hi: 'यह समस्या ठीक करनी है, आज ही तैयार करें', en: 'Fix this problem and make it ready today' }, notesSrc: 'ഈ പ്രശ്നം മാറ്റണം, ഇന്ന് തന്നെ റെഡി ആക്കണം', history: [], createdAt: now - 5000, createdBy: 'Anil' });
   set('orders', 'o2', { no: 'ORD-0002', custId: 'c2', custName: 'Sunrise Apartments', custPhone: '9447000002', custPlace: 'Kozhikode', lines: [ln('AS01', 1)], fitDate: addDays(t, 4), prodDate: addDays(t, 3), prodOk: null, fitOk: null, fitCrew: [], status: 'new', history: [], createdAt: now - 4000, createdBy: 'Anil' });
   set('orders', 'o3', { no: 'ORD-0003', custId: 'c3', custName: 'Hotel Palm Resort', custPhone: '9447000003', custPlace: 'Kottakkal', lines: [ln('AS12', 1), ln('AS14', 1)], fitDate: addDays(t, 2), prodDate: addDays(t, 1), prodOk: 'no', prodNote: 'Pipe stock finished, 2 days needed', fitOk: null, fitCrew: [], status: 'new', history: [], createdAt: now - 3000, createdBy: 'Anil' });
   set('orders', 'o4', { no: 'ORD-0004', custId: 'c1', custName: 'Green Valley School', custPhone: '9447000001', custPlace: 'Manjeri', lines: [ln('AS02', 3)], fitDate: addDays(t, -6), prodDate: addDays(t, -7), prodOk: 'ok', fitOk: 'ok', fitCrew: ['E003', 'E005', 'E006'], status: 'fitted', invoiceId: 'i1', history: [], createdAt: now - 900000000, createdBy: 'Anil' });
+  set('orders', 'o5', { no: 'ORD-0005', custId: 'c2', custName: 'Sunrise Apartments', custPhone: '9447000002', custPlace: 'Kozhikode', lines: [ln('AS01', 1)], fitDate: addDays(t, -1), prodDate: addDays(t, -2), prodOk: 'ok', fitOk: 'ok', fitCrew: [], status: 'ready', history: [], createdAt: now - 2000, createdBy: 'Anil' });
   set('fitcost', 'fc1', { orderId: 'o4', amount: 1500, note: 'Diesel + food', by: 'Shamil', date: addDays(t, -6), createdAt: now });
   var il = [{ pid: 'AS02', code: 'AS-02', name: 'Round swing 3ft.', qty: 3, rate: 6500, gst: 18, hsn: '9506', h: '', w: '' }];
   set('invoices', 'i1', { kind: 'i', no: 'AS/' + fy(addDays(t, -6)) + '/001', date: addDays(t, -6), custId: 'c1', custName: 'Green Valley School', custPhone: '9447000001', custAddr: 'Manjeri', custGst: '', lines: il, gstOn: true, gstType: 'cgst', discount: '', notes: '', tc: biz().tcI, orderId: 'o4', status: 'unpaid', payments: [{ amount: 10000, date: addDays(t, -6), mode: 'UPI', note: 'Advance' }], follow: { next: t, notes: [] }, createdAt: now });
@@ -723,6 +728,16 @@ function seedDemo(DB) {
   set('advances', 'a1', { staffId: 'E005', staffName: 'Ramesh', amount: 2000, date: addDays(t, -2), reason: 'Medical', status: 'pending', settled: false, createdAt: now });
 }
 
+/* ---- units: pcs / box / set ... (set on the product, shown on orders) ---- */
+var UNITS = { pcs: ['pcs', 'പീസ്', 'पीस'], box: ['box', 'ബോക്സ്', 'बॉक्स'], set: ['set', 'സെറ്റ്', 'सेट'], pair: ['pair', 'ജോഡി', 'जोड़ी'], kg: ['kg', 'കിലോ', 'किलो'], m: ['m', 'മീറ്റർ', 'मीटर'], sqft: ['sq.ft', 'ചതുരശ്ര അടി', 'वर्ग फुट'] };
+function unitKey(u) { u = String(u || '').trim().toLowerCase(); return (!u || u === 'nos' || u === 'no' || u === 'pc' || u === 'piece' || u === 'pieces') ? 'pcs' : u; }
+function unitL(u, lg) { var k = unitKey(u), r = UNITS[k]; if (!r) return String(u || ''); return r[lg === 'ml' ? 1 : lg === 'hi' ? 2 : 0]; }
+function unitSelect(id, cur) {
+  var k = unitKey(cur), keys = Object.keys(UNITS); if (keys.indexOf(k) < 0) keys.push(k);
+  return '<select id="' + id + '">' + keys.map(function (x) { return '<option value="' + esc(x) + '" ' + (x === k ? 'selected' : '') + '>' + esc(unitL(x, S.lang)) + '</option>'; }).join('') + '</select>';
+}
+function lineUnit(l) { if (l.unit) return unitKey(l.unit); var p = l.pid ? byId('products', l.pid) : null; return unitKey(p && p.unit); }
+function qtyU(l, lg) { return l.qty + ' ' + unitL(lineUnit(l), lg || S.lang); }
 /* ============ Orders, home, reminders ============ */
 function nextNo(prefix, col, field, width) {
   var mx = 0; D(col).forEach(function (x) { var m = String(x[field] || '').match(/(\d+)$/); if (m) mx = Math.max(mx, +m[1]); });
@@ -734,9 +749,10 @@ function lineInStock(l) { return !l.custom && l.pid && stockOf(l.pid) >= num(l.q
 function allInStock(o) { return !!(o.lines && o.lines.length) && o.lines.every(lineInStock); }
 function pimg(code, photo) { return photo || ('img/' + String(code || '').replace('-', '') + '.jpg'); }
 function lineImg(l) { var p = l.pid ? prodOf(l.pid) : null; return l.photo || (p && p.photo) || (l.custom ? '' : pimg(l.code || (p && p.code))); }
+function orderStale(o) { return !!o.fitDate && o.fitDate < todayStr() && (o.fitOk === 'ok' || o.status === 'ready' || o.status === 'fitted'); }
 function orderOpen(o) { return o.status !== 'closed' && o.status !== 'cancelled' && o.status !== 'fitted'; }
 function itemsSummary(o, n) {
-  var a = (o.lines || []).map(function (l) { return (l.code ? l.code + ' ' : '') + l.name + ' ×' + l.qty; });
+  var a = (o.lines || []).map(function (l) { return (l.code ? l.code + ' ' : '') + l.name + ' ×' + qtyU(l); });
   return a.slice(0, n || 2).join(', ') + (a.length > (n || 2) ? ' +' + (a.length - (n || 2)) : '');
 }
 function stLabel(o) {
@@ -749,6 +765,7 @@ function oFlags(o) {
   else if (o.prodOk === 'ok') f.push('<span class="chip ok">' + esc(T('prodYes')) + '</span>');
   else if (allInStock(o)) f.push('<span class="chip ok">' + esc(T('inStockAuto')) + '</span>');
   else if (o.status === 'new') f.push('<span class="chip warn">' + esc(T('waitProd')) + '</span>');
+  if (isOwner() && orderStale(o) && o.status !== 'fitted') f.push('<span class="chip warn">' + esc(T('datePassed')) + '</span>');
   if (o.fitOk === 'delay') f.push('<span class="chip bad">' + esc(T('fitDelay')) + '</span>');
   else if (o.fitOk === 'ok') f.push('<span class="chip ok">' + esc(T('fitYes')) + '</span>');
   if ((o.fitCrew || []).length) f.push('<span class="chip">' + esc(T('crewN', { n: o.fitCrew.length })) + '</span>');
@@ -839,8 +856,9 @@ function orderList(tab) {
   var q = (S.q || '').toLowerCase(), os = D('orders').slice();
   os = os.filter(function (o) {
     if (q && (String(o.no) + ' ' + o.custName + ' ' + o.custPlace + ' ' + itemsSummary(o, 50)).toLowerCase().indexOf(q) < 0) return false;
-    if (tab === 'done') return !orderOpen(o);
+    if (tab === 'done') return !orderOpen(o) || (!isOwner() && orderStale(o));
     if (!orderOpen(o)) return false;
+    if (!isOwner() && orderStale(o)) return false;
     if (tab === 'prod') return o.status === 'new' || o.status === 'ready';
     if (tab === 'fit') return !!o.fitDate;
     return true;
@@ -855,7 +873,7 @@ ACT['ord-open'] = function (el) { openOrder(el.getAttribute('data-id')); };
 /* ---------- messages ---------- */
 function mdate(s, lg) { return fdate(s, lg); }
 function msgOrder(o, lg) {
-  var items = (o.lines || []).map(function (l) { return '• ' + (l.code ? l.code + ' ' : '') + l.name + ' × ' + l.qty + (l.h || l.w ? ' (' + [l.h, l.w].filter(Boolean).join(' × ') + ')' : ''); }).join('\n');
+  var items = (o.lines || []).map(function (l) { return '• ' + (l.code ? l.code + ' ' : '') + l.name + ' × ' + qtyU(l, lg) + (l.h || l.w ? ' (' + [l.h, l.w].filter(Boolean).join(' × ') + ')' : ''); }).join('\n');
   if (lg === 'ml') return 'നമസ്കാരം ' + o.custName + ',\nA-STAR INDUSTRY-യിൽ നിങ്ങളുടെ ഓർഡർ ' + o.no + ' രേഖപ്പെടുത്തിയിരിക്കുന്നു.\n\n' + items + '\n\n' + (o.fitDate ? 'ഫിറ്റിംഗ് / ഡെലിവറി തീയതി: ' + mdate(o.fitDate, 'ml') + '\n' : '') + 'നന്ദി.';
   return 'Hello ' + o.custName + ',\nYour order ' + o.no + ' is confirmed with A-STAR INDUSTRY.\n\n' + items + '\n\n' + (o.fitDate ? 'Delivery / fitting date: ' + mdate(o.fitDate, 'en') + '\n' : '') + 'Thank you.';
 }
@@ -880,10 +898,10 @@ function openOrder(id) {
     (o.custPhone ? '<div class="row" style="margin-top:6px"><a class="btn sm" href="' + telHref(o.custPhone) + '">📞 ' + esc(o.custPhone) + '</a></div>' : '') + '</div>';
   h += '<div class="card lines">' + (o.lines || []).map(function (l) {
     var im = lineImg(l), ok = lineInStock(l);
-    return '<div class="ln">' + (im ? '<img src="' + esc(im) + '" alt="">' : '<div style="width:54px"></div>') + '<div class="grow"><b>' + esc((l.code ? l.code + ' · ' : '') + l.name) + '</b> × ' + esc(l.qty) + '<div class="sm mut">' + esc([l.h ? 'H ' + l.h : '', l.w ? 'W ' + l.w : ''].filter(Boolean).join(' · ')) + '</div>' + (l.note ? '<div class="sm">📝 ' + esc(l.note) + '</div>' : '') + '</div>' +
+    return '<div class="ln">' + (im ? '<img src="' + esc(im) + '" alt="">' : '<div style="width:54px"></div>') + '<div class="grow"><b>' + esc((l.code ? l.code + ' · ' : '') + l.name) + '</b> × ' + esc(qtyU(l)) + '<div class="sm mut">' + esc([l.h ? 'H ' + l.h : '', l.w ? 'W ' + l.w : ''].filter(Boolean).join(' · ')) + '</div>' + (l.note ? '<div class="sm">📝 ' + esc(tr3(l.note, l.ntx)) + '</div>' : '') + '</div>' +
       (l.custom ? '<span class="chip info">' + esc(T('custom')) + '</span>' : ok ? '<span class="chip ok">' + esc(T('inStock')) + '</span>' : '<span class="chip warn">' + esc(T('notInStock')) + '</span>') + '</div>';
   }).join('') + '</div>';
-  h += '<div class="card">' + dateLine(o) + '<div class="row wrapr">' + oFlags(o) + '</div>' + (o.prodNote ? '<div class="sm" style="margin-top:6px">⚙ ' + esc(o.prodNote) + '</div>' : '') + (o.fitNote ? '<div class="sm" style="margin-top:4px">🚚 ' + esc(o.fitNote) + '</div>' : '') + (o.notes ? '<div class="sm" style="margin-top:4px">📝 ' + esc(o.notes) + '</div>' : '') + '</div>';
+  h += '<div class="card">' + dateLine(o) + '<div class="row wrapr">' + oFlags(o) + '</div>' + (o.prodNote ? '<div class="sm" style="margin-top:6px">⚙ ' + esc(tr3(o.prodNote, o.prodNoteTx)) + '</div>' : '') + (o.fitNote ? '<div class="sm" style="margin-top:4px">🚚 ' + esc(tr3(o.fitNote, o.fitNoteTx)) + '</div>' : '') + (o.notes ? '<div class="sm" style="margin-top:4px">📝 ' + esc(tr3(o.notes, o.notesTx)) + '</div>' : '') + '</div>';
   if ((o.fitCrew || []).length) {
     h += '<div class="card"><b class="sm">' + esc(T('crew')) + '</b><div class="sm">' + o.fitCrew.map(function (s) { return esc(staffName(s)); }).join(', ') + (o.vehicle ? ' · 🚚 ' + esc(o.vehicle) : '') + '</div>' +
       (canFit ? '<div class="row wrapr" style="margin-top:6px">' + o.fitCrew.map(function (sid) { var s = byId('staff', sid); return s && s.phone ? waBtn(s.phone, msgCrew(o, s.lang || 'en'), '📲 ' + s.name, 'sm') : ''; }).join('') + '</div>' : '') + '</div>';
@@ -891,7 +909,7 @@ function openOrder(id) {
   if (isOwner()) { var fc = D('fitcost').filter(function (x) { return x.orderId === o.id; }); if (fc.length) h += '<div class="card"><b class="sm">' + esc(T('fitCost')) + '</b><div class="sm">' + fc.map(function (x) { return esc(x.note || '') + ' ' + money(x.amount); }).join(' · ') + ' = <b>' + money(fc.reduce(function (s, x) { return s + num(x.amount); }, 0)) + '</b></div></div>'; }
   var acts = '';
   if (o.status !== 'cancelled') {
-    if (canProd && o.status === 'new') acts += '<div class="two" style="margin-bottom:8px"><button class="btn ok" data-act="ord-prod-ok" data-id="' + esc(o.id) + '">✓ ' + esc(T('prodOkBtn')) + '</button><button class="btn bad" data-act="ord-prod-no" data-id="' + esc(o.id) + '">✗ ' + esc(T('prodNoBtn')) + '</button></div>';
+    if (canProd && o.status === 'new') acts += '<div class="two" style="margin-bottom:8px">' + (o.prodOk === 'ok' ? '<button class="btn ok" disabled>✓ ' + esc(T('prodYes')) + '</button>' : '<button class="btn ok" data-act="ord-prod-ok" data-id="' + esc(o.id) + '">✓ ' + esc(T('prodOkBtn')) + '</button>') + '<button class="btn bad" data-act="ord-prod-no" data-id="' + esc(o.id) + '">✗ ' + esc(T('prodNoBtn')) + '</button></div>';
     if (canProd && o.status === 'new') acts += '<button class="btn block" style="margin-bottom:8px" data-act="ord-ready" data-id="' + esc(o.id) + '">📦 ' + esc(T('markReady')) + '</button>';
     if (canFit && (o.status === 'new' || o.status === 'ready')) {
       acts += '<button class="btn block" style="margin-bottom:8px" data-act="ord-crew" data-id="' + esc(o.id) + '">👷 ' + esc(T('pickCrew')) + '</button>';
@@ -918,10 +936,10 @@ function reasonSheet(title, cb) {
 }
 ACT['reason-go'] = function () { var f = S.sheetFn, t = val('rs_txt').trim(); if (!t) { toast(T('reasonNeeded')); return; } closeSheet(); if (f) f(t); };
 ACT['ord-prod-ok'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { prodOk: 'ok', prodNote: '', prodBy: myName(), history: hist(o, 'Production OK') }); notify(['sales', 'owner'], T('nProdOk', { no: o.no, c: o.custName })); closeSheet(); toast(T('saved')); };
-ACT['ord-prod-no'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); reasonSheet(T('prodNoBtn'), function (r) { upd('orders', o.id, { prodOk: 'no', prodNote: r, prodBy: myName(), history: hist(o, 'Production NOT OK: ' + r) }); notify(['sales', 'owner'], T('nProdNo', { no: o.no, c: o.custName, r: r }), { urgent: true, orderId: o.id }); toast(T('saved')); }); };
+ACT['ord-prod-no'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); reasonSheet(T('prodNoBtn'), function (r) { upd('orders', o.id, { prodOk: 'no', prodNote: r, prodBy: myName(), history: hist(o, 'Production NOT OK: ' + r) }); notify(['sales', 'owner'], T('nProdNo', { no: o.no, c: o.custName, r: r }), { urgent: true, orderId: o.id }); txReason(o.id, 'prodNote'); toast(T('saved')); }); };
 ACT['ord-ready'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { status: 'ready', readyAt: Date.now(), prodBy: myName(), history: hist(o, 'Marked ready') }); notify(['sales', 'owner', 'fitting'], T('nReady', { no: o.no, c: o.custName }), { orderId: o.id }); closeSheet(); toast(T('saved')); };
 ACT['ord-fit-ok'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { fitOk: 'ok', fitNote: '', fitBy: myName(), history: hist(o, 'Fitting OK for ' + o.fitDate) }); notify(['sales', 'owner'], T('nFitOk', { no: o.no, d: fdateS(o.fitDate) })); closeSheet(); toast(T('saved')); };
-ACT['ord-fit-no'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); reasonSheet(T('fitNoBtn'), function (r) { upd('orders', o.id, { fitOk: 'delay', fitNote: r, fitBy: myName(), history: hist(o, 'Cannot fit on ' + o.fitDate + ': ' + r) }); notify(['sales', 'owner'], T('nFitNo', { no: o.no, d: fdateS(o.fitDate), r: r }), { urgent: true, orderId: o.id }); toast(T('saved')); }); };
+ACT['ord-fit-no'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); reasonSheet(T('fitNoBtn'), function (r) { upd('orders', o.id, { fitOk: 'delay', fitNote: r, fitBy: myName(), history: hist(o, 'Cannot fit on ' + o.fitDate + ': ' + r) }); notify(['sales', 'owner'], T('nFitNo', { no: o.no, d: fdateS(o.fitDate), r: r }), { urgent: true, orderId: o.id }); txReason(o.id, 'fitNote'); toast(T('saved')); }); };
 ACT['ord-fitted'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { status: 'fitted', fittedAt: Date.now(), fitBy: myName(), history: hist(o, 'Fitted / delivered') }); notify(['sales', 'owner'], T('nFitted', { no: o.no, c: o.custName })); closeSheet(); toast(T('saved')); };
 ACT['ord-close'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { status: 'closed', history: hist(o, 'Closed') }); closeSheet(); toast(T('saved')); };
 ACT['ord-del'] = function (el) {
@@ -965,7 +983,7 @@ function ofRead() {
   if (!OF || !qs('of_cname')) return;
   OF.custName = val('of_cname').trim(); OF.custPhone = val('of_cphone').trim(); OF.custPlace = val('of_cplace').trim();
   OF.fitDate = val('of_fit'); OF.prodDate = val('of_prod'); OF.notes = val('of_notes');
-  OF.lines.forEach(function (l, i) { var q = qs('ol_q' + i); if (q) { l.qty = num(q.value) || 1; l.h = val('ol_h' + i).trim(); l.w = val('ol_w' + i).trim(); l.note = val('ol_n' + i).trim(); } });
+  OF.lines.forEach(function (l, i) { var q = qs('ol_q' + i); if (q) { l.qty = num(q.value) || 1; l.unit = val('ol_u' + i) || lineUnit(l); l.h = val('ol_h' + i).trim(); l.w = val('ol_w' + i).trim(); l.note = val('ol_n' + i).trim(); } });
 }
 function ofRender() {
   var custs = D('customers'), dl = '<datalist id="cust_dl">' + custs.map(function (c) { return '<option value="' + esc(c.name) + '">'; }).join('') + '</datalist>';
@@ -975,7 +993,7 @@ function ofRender() {
   h += '<div class="sec">' + esc(T('items')) + '</div><div class="card lines" style="padding:4px 12px">' + (OF.lines.length ? OF.lines.map(function (l, i) {
     var im = lineImg(l);
     return '<div class="ln" style="display:block"><div class="row">' + (im ? '<img src="' + esc(im) + '" alt="">' : '') + '<div class="grow"><b>' + esc((l.code ? l.code + ' · ' : '') + l.name) + '</b>' + (l.custom ? ' <span class="chip info">' + esc(T('custom')) + '</span>' : '') + '</div><button class="btn sm bad" data-act="of-del" data-i="' + i + '">✕</button></div>' +
-      '<div class="row" style="margin-top:6px"><div style="width:70px"><label class="l" style="margin:0">' + esc(T('qty')) + '</label><input type="number" inputmode="decimal" id="ol_q' + i + '" value="' + esc(l.qty) + '"></div><div class="grow"><label class="l" style="margin:0">' + esc(T('height')) + '</label><input type="text" id="ol_h' + i + '" value="' + esc(l.h || '') + '"></div><div class="grow"><label class="l" style="margin:0">' + esc(T('width')) + '</label><input type="text" id="ol_w' + i + '" value="' + esc(l.w || '') + '"></div></div>' +
+      '<div class="row" style="margin-top:6px"><div style="width:70px"><label class="l" style="margin:0">' + esc(T('qty')) + '</label><input type="number" inputmode="decimal" id="ol_q' + i + '" value="' + esc(l.qty) + '"></div><div style="width:84px"><label class="l" style="margin:0">' + esc(T('unit')) + '</label>' + unitSelect('ol_u' + i, lineUnit(l)) + '</div><div class="grow"><label class="l" style="margin:0">' + esc(T('height')) + '</label><input type="text" id="ol_h' + i + '" value="' + esc(l.h || '') + '"></div><div class="grow"><label class="l" style="margin:0">' + esc(T('width')) + '</label><input type="text" id="ol_w' + i + '" value="' + esc(l.w || '') + '"></div></div>' +
       '<input type="text" id="ol_n' + i + '" placeholder="' + esc(T('lineNote')) + '" value="' + esc(l.note || '') + '" style="margin-top:6px"></div>';
   }).join('') : '<div class="empty">' + esc(T('noItems')) + '</div>') + '</div>';
   h += '<div class="two"><button class="btn" data-act="of-add">+ ' + esc(T('addItem')) + '</button><button class="btn" data-act="of-custom">+ ' + esc(T('customItem')) + '</button></div>';
@@ -990,7 +1008,7 @@ CHG.of_prod = function () { OF.prodManual = true; };
 ACT['ord-new'] = function () { ofNew(); ofRender(); };
 ACT['ord-edit'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); ofNew(clone(o)); OF.prodManual = true; ofRender(); };
 ACT['of-del'] = function (el) { ofRead(); OF.lines.splice(+el.getAttribute('data-i'), 1); ofRender(); };
-ACT['of-add'] = function () { ofRead(); openPicker(function (p) { OF.lines.push({ pid: p.id, code: p.code, name: p.name, qty: 1, h: '', w: '', note: '' }); ofRender(); }, function () { ofRender(); }); };
+ACT['of-add'] = function () { ofRead(); openPicker(function (p) { OF.lines.push({ pid: p.id, code: p.code, name: p.name, qty: 1, unit: unitKey(p.unit), h: '', w: '', note: '' }); ofRender(); }, function () { ofRender(); }); };
 ACT['of-custom'] = function () { ofRead(); openCustomItem(function (l) { OF.lines.push(l); ofRender(); }, function () { ofRender(); }); };
 ACT['of-save'] = function () {
   ofRead();
@@ -1010,7 +1028,7 @@ ACT['of-save'] = function () {
     o.history = hist(old, chg.length ? 'Rescheduled: ' + chg.join(', ') : 'Edited');
     if (chg.length) notify(['production', 'fitting', 'owner'], T('nResched', { no: o.no, c: o.custName, p: fdateS(o.prodDate), f: fdateS(o.fitDate) }), { orderId: id });
   }
-  put('orders', id, o);
+  put('orders', id, o); txOrder(id);
   if (isNew) notify(['production', 'owner'], T('nNewOrder', { no: o.no, c: o.custName, f: fdateS(o.fitDate) }), { orderId: id });
   closeSheet(); OF = null; toast(T('saved'));
 };
@@ -1114,7 +1132,7 @@ ACT['prod-edit'] = function (el) { var p = byId('products', el.getAttribute('dat
 function prodForm() {
   var h = '<h2>' + esc(PF.id ? T('editProduct') : T('addProduct')) + '</h2><div class="two"><div><label class="l">' + esc(T('code')) + '</label><input type="text" id="pf_code" value="' + esc(PF.code) + '"></div><div><label class="l">' + esc(T('category')) + '</label><select id="pf_cat">' + PCATS.map(function (c) { return '<option ' + (PF.cat === c ? 'selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div></div>';
   h += '<label class="l">' + esc(T('itemName')) + '</label><input type="text" id="pf_name" value="' + esc(PF.name) + '"><label class="l">' + esc(T('size')) + ' (' + esc(T('hxw')) + ')</label><input type="text" id="pf_size" value="' + esc(PF.size || '') + '">';
-  h += '<div class="three"><div><label class="l">HSN</label><input type="text" id="pf_hsn" value="' + esc(PF.hsn || '') + '"></div><div><label class="l">GST %</label><input type="number" id="pf_gst" value="' + esc(PF.gst) + '"></div><div><label class="l">' + esc(T('unit')) + '</label><input type="text" id="pf_unit" value="' + esc(PF.unit || 'nos') + '"></div></div>';
+  h += '<div class="three"><div><label class="l">HSN</label><input type="text" id="pf_hsn" value="' + esc(PF.hsn || '') + '"></div><div><label class="l">GST %</label><input type="number" id="pf_gst" value="' + esc(PF.gst) + '"></div><div><label class="l">' + esc(T('unit')) + '</label>' + unitSelect('pf_unit', PF.unit) + '</div></div>';
   h += '<div class="two"><div><label class="l">' + esc(T('sellPrice')) + ' (₹)</label><input type="number" inputmode="decimal" id="pf_sell" value="' + esc(PF.sell) + '"></div>' + (isOwner() ? '<div><label class="l">' + esc(T('costPrice')) + ' (₹)</label><input type="number" inputmode="decimal" id="pf_cost" value="' + esc(PF.cost) + '"></div>' : '<div></div>') + '</div>';
   h += '<label class="l">' + esc(T('photo')) + '</label><input type="file" accept="image/*" id="pf_photo" data-chg="pf_photo"><div id="pf_prev" style="margin-top:6px"><img src="' + esc(pimg(PF.code, PF.photo)) + '" onerror="this.style.display=\'none\'" style="max-width:120px;border-radius:8px"></div>';
   h += '<label class="row" style="margin-top:10px"><input type="checkbox" id="pf_act" ' + (PF.active !== false ? 'checked' : '') + '><span>' + esc(T('activeProduct')) + '</span></label>';
@@ -1127,7 +1145,7 @@ ACT['pf-save'] = function () {
   var id = PF.id || code.replace('-', '');
   if (!PF.id && byId('products', id)) { toast(T('codeExists')); return; }
   var old = byId('products', id) || {};
-  var p = clone(old); p.code = code; p.name = name; p.cat = val('pf_cat'); p.size = val('pf_size').trim(); p.hsn = val('pf_hsn').trim(); p.gst = num(val('pf_gst')); p.unit = val('pf_unit').trim() || 'nos'; p.active = chk('pf_act'); p.photo = PF.photo || ''; p.stock = num(old.stock); p.createdAt = old.createdAt || Date.now();
+  var p = clone(old); p.code = code; p.name = name; p.cat = val('pf_cat'); p.size = val('pf_size').trim(); p.hsn = val('pf_hsn').trim(); p.gst = num(val('pf_gst')); p.unit = val('pf_unit') || 'pcs'; p.active = chk('pf_act'); p.photo = PF.photo || ''; p.stock = num(old.stock); p.createdAt = old.createdAt || Date.now();
   put('products', id, p);
   put('prices', id, { pid: id, sell: num(val('pf_sell')), at: Date.now() });
   if (isOwner() && qs('pf_cost')) put('costs', id, { pid: id, cost: num(val('pf_cost')), at: Date.now() });
@@ -1312,14 +1330,23 @@ function puRender() {
   var h = '<h2>' + esc(PU.id ? T('editPurchase') : T('newPurchase')) + '</h2><label class="l">' + esc(T('shop')) + '</label><div class="row"><select id="pu_sup" class="grow"><option value="">—</option>' + D('suppliers').map(function (s) { return '<option value="' + esc(s.id) + '" ' + (PU.supplierId === s.id ? 'selected' : '') + '>' + esc(s.name) + '</option>'; }).join('') + '</select><button class="btn sm" data-act="pu-newsup">+</button></div>';
   var cat = puCatalog(PU.supplierId), used = {};
   PU.lines.forEach(function (l) { used[String(l.name || '').trim().toLowerCase()] = 1; });
-  var quick = cat.filter(function (c) { return !used[c.name.toLowerCase()]; }).slice(0, 14);
-  if (quick.length) h += '<div class="sec">' + esc(T('quickItems')) + '</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">' + quick.map(function (c) { return '<button class="btn sm" data-act="pu-quick" data-n="' + esc(c.name) + '" data-u="' + esc(c.unit) + '">+ ' + esc(c.name) + '</button>'; }).join('') + '</div>';
-  h += '<datalist id="pu_dl">' + cat.map(function (c) { return '<option value="' + esc(c.name) + '">'; }).join('') + '</datalist>';
-  h += '<div class="sec">' + esc(T('items')) + '</div>' + PU.lines.map(function (l, i) { return '<div class="row" style="margin-bottom:6px"><input type="text" id="pl_n' + i + '" list="pu_dl" data-chg="pu_name" class="grow" placeholder="' + esc(T('itemName')) + '" value="' + esc(l.name) + '"><input type="number" id="pl_q' + i + '" style="width:70px" value="' + esc(l.qty) + '"><input type="text" id="pl_u' + i + '" style="width:62px" value="' + esc(l.unit) + '"><button class="btn sm bad" data-act="pu-del" data-i="' + i + '">✕</button></div>'; }).join('') + '<button class="btn block sm" data-act="pu-add">+ ' + esc(T('addItem')) + '</button>';
+  h += '<div class="sec">' + esc(T('items')) + '</div><div style="position:relative;margin-bottom:8px"><input type="text" id="pu_q" data-inp="pu_find" autocomplete="off" autocapitalize="off" placeholder="🔍 ' + esc(T('searchItem')) + '"><div id="pu_dd" class="ddl" hidden></div></div>' + PU.lines.map(function (l, i) { return '<div class="row" style="margin-bottom:6px"><input type="text" id="pl_n' + i + '" data-chg="pu_name" class="grow" placeholder="' + esc(T('itemName')) + '" value="' + esc(l.name) + '"><input type="number" id="pl_q' + i + '" style="width:70px" value="' + esc(l.qty) + '"><input type="text" id="pl_u' + i + '" style="width:62px" value="' + esc(l.unit) + '"><button class="btn sm bad" data-act="pu-del" data-i="' + i + '">✕</button></div>'; }).join('') + '<button class="btn block sm" data-act="pu-add">+ ' + esc(T('addItem')) + '</button>';
   h += '<label class="l">' + esc(T('driver')) + '</label><select id="pu_drv"><option value="">—</option>' + drivers.map(function (s) { return '<option value="' + esc(s.id) + '" ' + (PU.driverId === s.id ? 'selected' : '') + '>' + esc(s.name) + '</option>'; }).join('') + '</select><label class="l">' + esc(T('note')) + '</label><input type="text" id="pu_note" value="' + esc(PU.note) + '">';
   h += '<div class="two" style="margin-top:12px"><button class="btn" data-act="close">' + esc(T('cancel')) + '</button><button class="btn primary" data-act="pu-save">' + esc(T('save')) + '</button></div>';
   openSheet(h);
 }
+CHG.pu_find = function (t) {
+  var q = String(t.value || '').trim().toLowerCase(), dd = qs('pu_dd'); if (!dd) return;
+  if (!q) { dd.hidden = true; dd.innerHTML = ''; return; }
+  var used = {}; PU.lines.forEach(function (l) { used[String(l.name || '').trim().toLowerCase()] = 1; });
+  var toks = q.split(/\s+/), cat = puCatalog(val('pu_sup'));
+  var hit = cat.filter(function (c) { var n = c.name.toLowerCase(); return !used[n] && toks.every(function (w) { return n.indexOf(w) >= 0; }); });
+  hit.sort(function (a, b) { var sa = a.name.toLowerCase().indexOf(q) === 0 ? 0 : 1, sb = b.name.toLowerCase().indexOf(q) === 0 ? 0 : 1; return sa - sb; });
+  var exact = cat.some(function (c) { return c.name.toLowerCase() === q; });
+  var h = hit.slice(0, 8).map(function (c) { return '<button type="button" data-act="pu-quick" data-n="' + esc(c.name) + '" data-u="' + esc(c.unit) + '"><span>' + esc(c.name) + '</span><span class="mut">' + esc(c.unit) + '</span></button>'; }).join('');
+  if (!exact) h += '<button type="button" data-act="pu-quick" data-n="' + esc(t.value.trim()) + '" data-u="nos"><span>+ ' + esc(T('addAsNew')) + ': <b>' + esc(t.value.trim()) + '</b></span></button>';
+  dd.innerHTML = h; dd.hidden = false;
+};
 ACT['pur-new'] = function () { puNew(); puRender(); };
 CHG.pu_sup = function () { puRead(); puRender(); };
 CHG.pu_name = function (t) {
@@ -1380,10 +1407,67 @@ ACT['bill-save'] = function () {
   closeSheet(); toast(T('saved'));
 };
 
+/* ============ Text in 3 languages ============ */
+var TLS = [['ml', 'മലയാളം'], ['hi', 'हिन्दी'], ['en', 'English']];
+function detLang(t) { if (/[ഀ-ൿ]/.test(t)) return 'ml'; if (/[ऀ-ॿ]/.test(t)) return 'hi'; return 'en'; }
+function fetchJ(u) {
+  return new Promise(function (res, rej) {
+    var ac = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); rej(new Error('timeout')); }, 7000);
+    fetch(u, ac ? { signal: ac.signal } : {}).then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); }).then(function (d) { clearTimeout(tm); res(d); }, function (e) { clearTimeout(tm); rej(e); });
+  });
+}
+function trOne(text, from, to) {
+  if (from === to) return Promise.resolve(text);
+  var g = 'https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=' + from + '&tl=' + to + '&q=' + encodeURIComponent(text);
+  return fetchJ(g).then(function (d) { var s = ((d && d[0]) || []).map(function (x) { return (x && x[0]) || ''; }).join(''); if (!s) throw new Error('empty'); return s; })
+    .catch(function () { return fetchJ('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=' + from + '|' + to).then(function (d) { var s = d && d.responseData && d.responseData.translatedText; if (!s || /MYMEMORY|INVALID|QUERY LENGTH/i.test(s)) throw new Error('empty'); return s; }); });
+}
+function trAll(text, known) {
+  known = known || {}; var from = detLang(text), out = { ml: known.ml || '', hi: known.hi || '', en: known.en || '' }; if (!out[from]) out[from] = text;
+  return Promise.all(TLS.map(function (l) { var k = l[0]; if (out[k]) return Promise.resolve(); return trOne(text, from, k).then(function (s) { out[k] = s; }, function () { /* leave empty */ }); })).then(function () {
+    var o = {}; TLS.forEach(function (l) { if (out[l[0]]) o[l[0]] = out[l[0]]; }); return o;
+  });
+}
+function tr3(text, tx) { return (tx && tx[S.lang]) || text || ''; }
+function ltBox(p, tx, rows) {
+  return '<div class="sm mut" style="margin-bottom:6px">' + esc(T('langHint')) + '</div>' + TLS.map(function (l) { return '<label class="l">' + esc(l[1]) + '</label><textarea id="' + p + '_' + l[0] + '" style="min-height:' + rows + 'px">' + esc((tx || {})[l[0]] || '') + '</textarea>'; }).join('') + '<button class="btn block sm" style="margin-top:8px" data-act="tx-fill" data-p="' + p + '">🌐 ' + esc(T('translateBtn')) + '</button><div class="xs mut" id="' + p + '_msg" style="margin-top:4px"></div>';
+}
+function ltRead(p) { var o = {}; TLS.forEach(function (l) { o[l[0]] = val(p + '_' + l[0]).trim(); }); return o; }
+ACT['tx-fill'] = function (el) {
+  var p = el.getAttribute('data-p'), k = ltRead(p), src = k.ml || k.hi || k.en, m = qs(p + '_msg'); if (!src) { toast(T('typeMsg')); return; }
+  el.disabled = true; if (m) m.textContent = T('trWorking');
+  trAll(src, k).then(function (o) {
+    TLS.forEach(function (l) { var e = qs(p + '_' + l[0]); if (e && !e.value.trim() && o[l[0]]) e.value = o[l[0]]; });
+    var miss = TLS.some(function (l) { var e = qs(p + '_' + l[0]); return e && !e.value.trim(); });
+    if (m) m.textContent = miss ? T('trFail') : T('trCheck'); el.disabled = false;
+  });
+};
+/* background translation of saved order texts (best effort, one after another) */
+function txFields(col, id, jobs) {
+  var chain = Promise.resolve();
+  jobs.forEach(function (j) {
+    chain = chain.then(function () { var c = byId(col, id); if (!c) return; var t = j.get(c); if (!t || (j.has && j.has(c, t))) return; return trAll(t).then(function (m) { var d = byId(col, id); if (d && j.get(d) === t && Object.keys(m).length) j.set(d, m, t); }); });
+  });
+}
+function txOrder(id) {
+  var o = byId('orders', id); if (!o) return;
+  var jobs = [{ get: function (c) { return c.notes; }, has: function (c, t) { return c.notesTx && c.notesSrc === t; }, set: function (c, m, t) { upd('orders', id, { notesTx: m, notesSrc: t }); } }];
+  (o.lines || []).forEach(function (l, i) {
+    jobs.push({ get: function (c) { return c.lines && c.lines[i] && c.lines[i].note; }, has: function (c, t) { return c.lines[i].ntx && c.lines[i].nsrc === t; }, set: function (c, m, t) { var ls = clone(c.lines); ls[i].ntx = m; ls[i].nsrc = t; upd('orders', id, { lines: ls }); } });
+  });
+  txFields('orders', id, jobs);
+}
+function txReason(id, f) { txFields('orders', id, [{ get: function (c) { return c[f]; }, set: function (c, m, t) { var u = {}; u[f + 'Tx'] = m; upd('orders', id, u); } }]); }
+function noticeTab(n) {
+  var cur = (S.ntLang && S.ntLang[n.id]) || S.lang;
+  return '<div class="row" style="gap:4px;margin-top:6px">' + TLS.map(function (l) { return '<button class="chip" style="padding:2px 8px;' + (l[0] === cur ? 'background:var(--ink);color:#fff' : '') + '" data-act="nt-lang" data-id="' + esc(n.id) + '" data-l="' + l[0] + '">' + (l[0] === 'ml' ? 'മ' : l[0] === 'hi' ? 'हि' : 'EN') + '</button>'; }).join('') + '</div>';
+}
+ACT['nt-lang'] = function (el) { S.ntLang = S.ntLang || {}; S.ntLang[el.getAttribute('data-id')] = el.getAttribute('data-l'); render(); };
+
 /* ============ Notices + Emergency ============ */
 function noticeCard(n) {
   var mine = isOwner() || n.by === myKey();
-  return '<div class="card"' + (n.pin ? ' style="border-color:var(--red)"' : '') + '><div class="row sp"><div class="grow" style="white-space:pre-wrap;overflow-wrap:anywhere">' + (n.pin ? '📌 ' : '') + esc(n.text) + '</div>' + (mine ? '<button class="btn sm bad" data-act="nt-del" data-id="' + esc(n.id) + '" aria-label="Delete">✕</button>' : '') + '</div><div class="xs mut" style="margin-top:4px">' + esc(n.byName || '') + ' · ' + new Date(n.t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</div></div>';
+  return '<div class="card"' + (n.pin ? ' style="border-color:var(--red)"' : '') + '><div class="row sp"><div class="grow" style="white-space:pre-wrap;overflow-wrap:anywhere">' + (n.pin ? '📌 ' : '') + esc(((n.tx && S.ntLang && n.tx[S.ntLang[n.id]]) || tr3(n.text, n.tx))) + (n.tx && Object.keys(n.tx).length > 1 ? noticeTab(n) : '') + '</div>' + (mine ? '<button class="btn sm bad" data-act="nt-del" data-id="' + esc(n.id) + '" aria-label="Delete">✕</button>' : '') + '</div><div class="xs mut" style="margin-top:4px">' + esc(n.byName || '') + ' · ' + new Date(n.t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</div></div>';
 }
 VIEWS.notices = function () {
   var a = D('notices').slice().sort(function (x, y) { return (y.pin ? 1 : 0) - (x.pin ? 1 : 0) || y.t - x.t; });
@@ -1394,9 +1478,13 @@ VIEWS.notices = function () {
   return h + (a.length ? a.map(noticeCard).join('') : '<div class="empty">' + esc(T('noNotices')) + '</div>');
 };
 ACT['nt-new'] = function () {
-  openSheet('<h2>' + esc(T('newNotice')) + '</h2><textarea id="nt_txt" style="min-height:110px"></textarea><label class="row" style="margin-top:10px"><input type="checkbox" id="nt_pin"><span>📌 ' + esc(T('pinTop')) + '</span></label><div class="two" style="margin-top:12px"><button class="btn" data-act="close">' + esc(T('cancel')) + '</button><button class="btn primary" data-act="nt-save">' + esc(T('post')) + '</button></div>');
+  openSheet('<h2>' + esc(T('newNotice')) + '</h2>' + ltBox('nt', null, 70) + '<label class="row" style="margin-top:10px"><input type="checkbox" id="nt_pin"><span>📌 ' + esc(T('pinTop')) + '</span></label><div class="two" style="margin-top:12px"><button class="btn" data-act="close">' + esc(T('cancel')) + '</button><button class="btn primary" data-act="nt-save">' + esc(T('post')) + '</button></div>');
 };
-ACT['nt-save'] = function () { var t = val('nt_txt').trim(); if (!t) return; put('notices', uid('n'), { text: t, pin: chk('nt_pin'), by: myKey(), byName: myName(), t: Date.now() }); closeSheet(); toast(T('saved')); };
+ACT['nt-save'] = function (el) {
+  var k = ltRead('nt'), src = k.ml || k.hi || k.en; if (!src) return; var pin = chk('nt_pin'); el.disabled = true;
+  var save = function (m) { put('notices', uid('n'), { text: src, tx: m, pin: pin, by: myKey(), byName: myName(), t: Date.now() }); closeSheet(); toast(T('saved')); };
+  if (k.ml && k.hi && k.en) save(k); else { toast(T('trWorking')); trAll(src, k).then(save); }
+};
 ACT['nt-del'] = function (el) { del('notices', el.getAttribute('data-id')); };
 
 var PRESET = { worker: ['em_mat', 'em_need', 'em_machine', 'em_help', 'em_safety'], fitting: ['em_veh', 'em_acc', 'em_site', 'em_item', 'em_cust'], production: ['em_stock', 'em_delay', 'em_machine'], sales: ['em_custurg', 'em_chg'], hr: ['em_gen'], owner: ['em_gen'] };
@@ -1418,7 +1506,7 @@ ACT['em-send'] = function () {
   var to = [].slice.call(document.querySelectorAll('.emto:checked')).map(function (x) { return x.value; }); if (!to.length) { toast(T('pickRecipients')); return; }
   var oid = val('em_ord'), o = oid ? byId('orders', oid) : null; var full = (o ? '[' + o.no + ' ' + o.custName + '] ' : '') + t;
   var pre = o ? '[' + o.no + ' ' + o.custName + '] ' : '', isPre = S.emKey && t === S.emTxt;
-  notify(to, full, { urgent: true, orderId: oid, k: isPre ? S.emKey : '', pre: pre }); S.emKey = ''; S.emTxt = '';
+  var aid = notify(to, full, { urgent: true, orderId: oid, k: isPre ? S.emKey : '', pre: pre }); if (!isPre) trAll(t).then(function (m) { if (Object.keys(m).length > 1) upd('alerts', aid, { tx: m, pre: pre }); }); S.emKey = ''; S.emTxt = '';
   var targets = D('staff').filter(function (s) { return s.active !== false && s.phone && to.indexOf(s.role) >= 0 && s.id !== S.user.staffId; }).slice(0, 12);
   var wa = '🚨 ' + full + ' — ' + myName();
   openSheet('<h2>✓ ' + esc(T('sent')) + '</h2><div class="sm mut" style="margin-bottom:8px">' + esc(T('alsoWa')) + '</div>' + (targets.length ? targets.map(function (s) { return '<div style="margin-bottom:6px">' + waBtn(s.phone, wa, '📲 ' + s.name + ' (' + T('role_' + s.role) + ')', 'block sm') + '</div>'; }).join('') : '<div class="empty">—</div>') + '<button class="btn block" style="margin-top:8px" data-act="close">' + esc(T('close')) + '</button>');
