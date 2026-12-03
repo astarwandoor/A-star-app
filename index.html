@@ -224,7 +224,7 @@ var PERM = {
   prices: { read: ['owner', 'sales'], write: ['owner', 'sales'] },
   costs: { read: ['owner'], write: ['owner'] },
   customers: { read: ['owner', 'sales'], write: ['owner', 'sales'] },
-  orders: { read: 'team', create: ['owner', 'sales'], update: ['owner', 'sales'], del: ['owner', 'sales'], updateKeys: { production: ['prodOk', 'prodNote', 'status', 'history', 'readyAt', 'prodBy'], fitting: ['fitOk', 'fitNote', 'fitCrew', 'vehicle', 'status', 'history', 'fittedAt', 'fitBy'] } },
+  orders: { read: 'team', create: ['owner', 'sales'], update: ['owner', 'sales'], del: ['owner', 'sales'], updateKeys: { production: ['prodOk', 'prodNote', 'prodNoteTx', 'prodLateDays', 'notesTx', 'notesSrc', 'lineTx', 'status', 'history', 'readyAt', 'prodBy'], fitting: ['fitOk', 'fitNote', 'fitNoteTx', 'fitLateDays', 'notesTx', 'notesSrc', 'lineTx', 'fitCrew', 'vehicle', 'status', 'history', 'fittedAt', 'fitBy'] } },
   quotes: { read: ['owner', 'sales'], write: ['owner', 'sales'] },
   invoices: { read: ['owner', 'sales'], write: ['owner', 'sales'] },
   fitcost: { read: ['owner'], write: ['owner', 'fitting'] },
@@ -927,9 +927,9 @@ function openOrder(id) {
   var h = '<div class="row sp"><h2>' + esc(o.no) + '</h2><span class="chip ' + st[0] + '">' + esc(st[1]) + '</span></div>';
   h += '<div class="card"><b>' + esc(o.custName) + '</b>' + (o.custPlace ? '<div class="sm mut">' + esc(o.custPlace) + '</div>' : '') +
     (o.custPhone ? '<div class="row" style="margin-top:6px"><a class="btn sm" href="' + telHref(o.custPhone) + '">📞 ' + esc(o.custPhone) + '</a></div>' : '') + '</div>';
-  h += '<div class="card lines">' + (o.lines || []).map(function (l) {
+  h += '<div class="card lines">' + (o.lines || []).map(function (l, i) {
     var im = lineImg(l), ok = lineInStock(l);
-    return '<div class="ln">' + (im ? '<img src="' + esc(im) + '" alt="">' : '<div style="width:54px"></div>') + '<div class="grow"><b>' + esc((l.code ? l.code + ' · ' : '') + l.name) + '</b> × ' + esc(qtyU(l)) + '<div class="sm mut">' + esc([l.h ? 'H ' + l.h : '', l.w ? 'W ' + l.w : ''].filter(Boolean).join(' · ')) + '</div>' + (l.note ? '<div class="sm">📝 ' + esc(tr3(l.note, l.ntx)) + '</div>' : '') + '</div>' +
+    return '<div class="ln">' + (im ? '<img src="' + esc(im) + '" alt="">' : '<div style="width:54px"></div>') + '<div class="grow"><b>' + esc((l.code ? l.code + ' · ' : '') + l.name) + '</b> × ' + esc(qtyU(l)) + '<div class="sm mut">' + esc([l.h ? 'H ' + l.h : '', l.w ? 'W ' + l.w : ''].filter(Boolean).join(' · ')) + '</div>' + (l.note ? '<div class="sm">📝 ' + esc(tr3(l.note, lineTxGet(o, i))) + '</div>' : '') + '</div>' +
       (l.custom ? '<span class="chip info">' + esc(T('custom')) + '</span>' : ok ? '<span class="chip ok">' + esc(T('inStock')) + '</span>' : '<span class="chip warn">' + esc(T('notInStock')) + '</span>') + '</div>';
   }).join('') + '</div>';
   h += '<div class="card">' + dateLine(o) + '<div class="row wrapr">' + oFlags(o) + '</div>' + (o.prodNote ? '<div class="sm" style="margin-top:6px">⚙ ' + esc(tr3(o.prodNote, o.prodNoteTx)) + '</div>' : '') + (o.fitNote ? '<div class="sm" style="margin-top:4px">🚚 ' + esc(tr3(o.fitNote, o.fitNoteTx)) + '</div>' : '') + (o.notes ? '<div class="sm" style="margin-top:4px">📝 ' + esc(tr3(o.notes, o.notesTx)) + '</div>' : '') + '</div>';
@@ -1481,11 +1481,13 @@ function txFields(col, id, jobs) {
   });
   return chain;
 }
+function lineTxOk(o, i) { var e = o.lineTx && o.lineTx[i], l = o.lines[i]; return !!(e && e.src === l.note && txFull(e.tx)); }
+function lineTxGet(o, i) { var e = o.lineTx && o.lineTx[i], l = o.lines[i]; return e && e.src === l.note ? e.tx : null; }
 function txFull(m) { return TLS.every(function (l) { return !!m[l[0]]; }); }
 /* translate any note that still lacks a translation, when an order is opened */
 function lazyTx(id) {
-  S.txTried = S.txTried || {}; var o = byId('orders', id); if (!o || S.txTried[id] || S.demo === 'off') return;
-  var need = (o.notes && !(o.notesTx && o.notesSrc === o.notes && txFull(o.notesTx))) || (o.lines || []).some(function (l) { return l.note && !(l.ntx && l.nsrc === l.note && txFull(l.ntx)); });
+  S.txTried = S.txTried || {}; var o = byId('orders', id); if (!o || S.txTried[id] || !is('owner', 'sales', 'production', 'fitting')) return;
+  var need = (o.notes && !(o.notesTx && o.notesSrc === o.notes && txFull(o.notesTx))) || (o.lines || []).some(function (l, i) { return l.note && !lineTxOk(o, i); });
   if (!need) return; S.txTried[id] = 1; txFields.changed = false;
   var pr = txOrder(id); if (pr && pr.then) pr.then(function () { if (txFields.changed) setTimeout(function () { if (S.openOrderId === id) openOrder(id); }, 300); });
 }
@@ -1493,7 +1495,7 @@ function txOrder(id) {
   var o = byId('orders', id); if (!o) return;
   var jobs = [{ get: function (c) { return c.notes; }, has: function (c, t) { return c.notesTx && c.notesSrc === t && txFull(c.notesTx); }, set: function (c, m, t) { upd('orders', id, { notesTx: m, notesSrc: t }); } }];
   (o.lines || []).forEach(function (l, i) {
-    jobs.push({ get: function (c) { return c.lines && c.lines[i] && c.lines[i].note; }, has: function (c, t) { return c.lines[i].ntx && c.lines[i].nsrc === t && txFull(c.lines[i].ntx); }, set: function (c, m, t) { var ls = clone(c.lines); ls[i].ntx = m; ls[i].nsrc = t; upd('orders', id, { lines: ls }); } });
+    jobs.push({ get: function (c) { return c.lines && c.lines[i] && c.lines[i].note; }, has: function (c) { return lineTxOk(c, i); }, set: function (c, m, t) { var lt = clone(c.lineTx || {}); lt[i] = { src: t, tx: m }; upd('orders', id, { lineTx: lt }); } });
   });
   return txFields('orders', id, jobs);
 }
