@@ -532,7 +532,7 @@ function enter(user) {
   S.user = user; qs('login').hidden = true;
   try { var lg = localStorage.getItem('astar-lang'); if (!lg && user.lang) S.lang = user.lang; } catch (e) { /* */ }
   S.route = 'home'; S.att = monthOf(todayStr());
-  startSubs(); render();
+  startSubs(); render(); S.popTries = 0; setTimeout(openPopup, 1200);
 }
 function bootFirebase() {
   firebase.initializeApp(CFG.firebase);
@@ -611,7 +611,7 @@ ACT['demo-reset'] = function () { DB.reset(); seedDemo(DB); toast('Demo data res
     ['photo', 'Photo', 'ഫോട്ടോ', 'फोटो'], ['yes', 'Yes', 'അതെ', 'हाँ'], ['pending', 'Pending', 'കാത്തിരിക്കുന്നു', 'लंबित'], ['noPending', 'Nothing pending', 'ഒന്നും ബാക്കിയില്ല', 'कुछ लंबित नहीं'], ['approve', 'Approve', 'അംഗീകരിക്കുക', 'मंजूर करें'], ['reject', 'Reject', 'നിരസിക്കുക', 'नामंजूर'],
     ['typeMsg', 'Type a message', 'സന്ദേശം എഴുതുക', 'संदेश लिखें'], ['needName', 'Name is required', 'പേര് വേണം', 'नाम जरूरी है'], ['enterAmount', 'Enter amount', 'തുക നൽകുക', 'रकम डालें'], ['copied', 'Copied', 'കോപ്പി ചെയ്തു', 'कॉपी हुआ'],
     // ---- statuses
-    ['st_new', 'New', 'പുതിയത്', 'नया'], ['st_ready', 'Production ready', 'പ്രൊഡക്ഷൻ റെഡി', 'प्रोडक्शन तैयार'], ['st_fitted', 'Fitted / delivered', 'ഫിറ്റ് ചെയ്തു', 'फिट हो गया'], ['st_closed', 'Closed', 'ക്ലോസ്ഡ്', 'बंद'], ['st_cancelled', 'Cancelled', 'റദ്ദാക്കി', 'रद्द'],
+    ['st_new', 'New', 'പുതിയത്', 'नया'], ['st_ready', 'Production ready', 'പ്രൊഡക്ഷൻ റെഡി', 'प्रोडक्शन तैयार'], ['st_fitted', 'Done', 'ഡൺ', 'पूरा हुआ'], ['st_closed', 'Closed', 'ക്ലോസ്ഡ്', 'बंद'], ['st_cancelled', 'Cancelled', 'റദ്ദാക്കി', 'रद्द'],
     ['st_P', 'Present', 'ഹാജർ', 'हाजिर'], ['st_H', 'Half day', 'അര ദിവസം', 'आधा दिन'], ['st_F', 'Fitting duty', 'ഫിറ്റിംഗ് ഡ്യൂട്ടി', 'फिटिंग ड्यूटी'], ['st_A', 'Absent', 'ഹാജരില്ല', 'अनुपस्थित'], ['st_L', 'Leave', 'ലീവ്', 'छुट्टी'],
     ['ps_to-buy', 'To buy', 'വാങ്ങണം', 'खरीदना है'], ['ps_picked', 'Picked up', 'എടുത്തു', 'उठा लिया'], ['ps_bought', 'Bill added', 'ബിൽ ചേർത്തു', 'बिल जुड़ा'],
     ['rs_pending', 'Pending', 'കാത്തിരിക്കുന്നു', 'लंबित'], ['rs_approved', 'Approved', 'അംഗീകരിച്ചു', 'मंजूर'], ['rs_rejected', 'Rejected', 'നിരസിച്ചു', 'नामंजूर'],
@@ -623,9 +623,9 @@ ACT['demo-reset'] = function () { DB.reset(); seedDemo(DB); toast('Demo data res
     ['fitDate', 'Fitting date', 'ഫിറ്റിംഗ് തീയതി', 'फिटिंग की तारीख'], ['prodDate', 'Production date', 'പ്രൊഡക്ഷൻ തീയതി', 'प्रोडक्शन की तारीख'], ['prodDateHint', 'Default: one day before fitting', 'സാധാരണ: ഫിറ്റിംഗിന് ഒരു ദിവസം മുമ്പ്', 'सामान्य: फिटिंग से एक दिन पहले'],
     ['produceBy', 'Produce by', 'ഉണ്ടാക്കേണ്ട തീയതി', 'बनाने की तारीख'], ['fitOn', 'Fit on', 'ഫിറ്റിംഗ്', 'फिटिंग'], ['badDates', 'Production date must not be after fitting date', 'പ്രൊഡക്ഷൻ തീയതി ഫിറ്റിംഗിന് ശേഷം ആകരുത്', 'प्रोडक्शन की तारीख फिटिंग के बाद नहीं हो सकती'],
     ['needFitDate', 'Select fitting date', 'ഫിറ്റിംഗ് തീയതി തിരഞ്ഞെടുക്കുക', 'फिटिंग की तारीख चुनें'], ['needItems', 'Add at least one item', 'ഒരു ഐറ്റം എങ്കിലും ചേർക്കുക', 'कम से कम एक आइटम जोड़ें'], ['needCust', 'Customer name is required', 'കസ്റ്റമറുടെ പേര് വേണം', 'ग्राहक का नाम जरूरी है'],
-    ['prodOkBtn', 'Production ongoing', 'പ്രൊഡക്ഷൻ ഓൺഗോയിങ്', 'प्रोडक्शन जारी है'], ['prodNoBtn', 'Production NOT OK', 'പ്രൊഡക്ഷൻ പറ്റില്ല', 'प्रोडक्शन नहीं हो सकता'], ['prodYes', 'Production ongoing', 'പ്രൊഡക്ഷൻ ഓൺഗോയിങ്', 'प्रोडक्शन जारी है'], ['prodNo', 'Production NOT OK', 'പ്രൊഡക്ഷൻ പറ്റില്ല', 'प्रोडक्शन नहीं हो सकता'],
+    ['prodOkBtn', 'Production ongoing', 'പ്രൊഡക്ഷൻ ഓൺഗോയിങ്', 'प्रोडक्शन जारी है'], ['prodNoBtn', 'Not ready (pending)', 'റെഡി ആയില്ല (പെൻഡിങ്)', 'तैयार नहीं (लंबित)'], ['prodYes', 'Production ongoing', 'പ്രൊഡക്ഷൻ ഓൺഗോയിങ്', 'प्रोडक्शन जारी है'], ['prodNo', 'Pending: not ready', 'പെൻഡിങ്: റെഡി ആയില്ല', 'लंबित: तैयार नहीं'],
     ['waitProd', 'Waiting for production', 'പ്രൊഡക്ഷൻ കാത്തിരിക്കുന്നു', 'प्रोडक्शन का इंतजार'], ['markReady', 'Production ready', 'പ്രൊഡക്ഷൻ റെഡി', 'प्रोडक्शन तैयार'], ['readyN', 'Ready', 'റെഡി', 'तैयार'],
-    ['fitOkBtn', 'OK for date', 'ഈ തീയതിക്ക് OK', 'इस तारीख के लिए OK'], ['fitNoBtn', 'Cannot go', 'പോകാൻ പറ്റില്ല', 'नहीं जा सकते'], ['fitYes', 'Fitting OK', 'ഫിറ്റിംഗ് OK', 'फिटिंग OK'], ['fitDelay', 'Fitting cannot go', 'ഫിറ്റിംഗ് പോകില്ല', 'फिटिंग नहीं जाएगी'], ['markFitted', 'Fitted / delivered', 'ഫിറ്റ് ചെയ്തു / ഡെലിവർ ചെയ്തു', 'फिट / डिलीवर हो गया'],
+    ['fitOkBtn', 'OK for date', 'ഈ തീയതിക്ക് OK', 'इस तारीख के लिए OK'], ['fitNoBtn', 'Cannot go', 'പോകാൻ പറ്റില്ല', 'नहीं जा सकते'], ['fitYes', 'Fitting OK', 'ഫിറ്റിംഗ് OK', 'फिटिंग OK'], ['fitDelay', 'Fitting cannot go', 'ഫിറ്റിംഗ് പോകില്ല', 'फिटिंग नहीं जाएगी'], ['markFitted', 'Done (fitted / delivered)', 'ഡൺ (ഫിറ്റ് ചെയ്തു / ഡെലിവർ ചെയ്തു)', 'पूरा (फिट / डिलीवर हो गया)'],
     ['closeOrder', 'Close order', 'ഓർഡർ ക്ലോസ് ചെയ്യുക', 'ऑर्डर बंद करें'], ['delOrder', 'Delete order permanently', 'ഓർഡർ പൂർണമായി ഡിലീറ്റ് ചെയ്യുക', 'ऑर्डर हमेशा के लिए हटाएं'], ['delOrderWarn', 'This removes the order and its history for good. It cannot be undone.', 'ഈ ഓർഡറും ഹിസ്റ്ററിയും എന്നെന്നേക്കുമായി മാറും. തിരികെ കിട്ടില്ല.', 'यह ऑर्डर और उसका इतिहास हमेशा के लिए हट जाएगा।'], ['cancelOrder', 'Cancel order', 'ഓർഡർ റദ്ദാക്കുക', 'ऑर्डर रद्द करें'], ['editReschedule', 'Change dates', 'തീയതി മാറ്റുക', 'तारीख बदलें'], ['setExact', 'Set date', 'തീയതി നൽകുക', 'तारीख तय करें'],
     ['pickCrew', 'Choose crew', 'ടീമിനെ തിരഞ്ഞെടുക്കുക', 'टीम चुनें'], ['crew', 'Crew', 'ടീം', 'टीम'], ['crewN', '{n} people', '{n} പേർ', '{n} लोग'], ['vehicle', 'Vehicle', 'വാഹനം', 'गाड़ी'], ['driver', 'Driver', 'ഡ്രൈവർ', 'ड्राइवर'], ['fitCost', 'Fitting cost (owner only)', 'ഫിറ്റിംഗ് ചെലവ് (ഉടമയ്ക്ക് മാത്രം)', 'फिटिंग खर्च (सिर्फ मालिक)'], ['addFitCost', 'Add fitting cost', 'ഫിറ്റിംഗ് ചെലവ് ചേർക്കുക', 'फिटिंग खर्च जोड़ें'],
     ['sugFit', 'On fitting duty with {o}', '{o}-ൽ ഫിറ്റിംഗ് ഡ്യൂട്ടി', '{o} के साथ फिटिंग ड्यूटी'], ['onLeave', 'On leave', 'ലീവിലാണ്', 'छुट्टी पर'], ['tooMany', 'Too many', 'വളരെ കൂടുതൽ', 'बहुत ज्यादा'],
@@ -633,12 +633,12 @@ ACT['demo-reset'] = function () { DB.reset(); seedDemo(DB); toast('Demo data res
     ['items', 'items', 'ഐറ്റങ്ങൾ', 'आइटम'], ['noItems', 'No items yet', 'ഐറ്റം ഒന്നും ഇല്ല', 'अभी कोई आइटम नहीं'], ['qty', 'Qty', 'എണ്ണം', 'मात्रा'], ['inStock', 'In stock', 'സ്റ്റോക്കിൽ ഉണ്ട്', 'स्टॉक में है'], ['notInStock', 'Not in stock', 'സ്റ്റോക്കിൽ ഇല്ല', 'स्टॉक में नहीं'], ['inStockAuto', 'All in stock — auto OK', 'എല്ലാം സ്റ്റോക്കിൽ — ഓട്ടോ OK', 'सब स्टॉक में — ऑटो OK'],
     ['custName', 'Customer name', 'കസ്റ്റമറുടെ പേര്', 'ग्राहक का नाम'], ['custGst', 'Customer GSTIN (optional)', 'കസ്റ്റമർ GSTIN (ഓപ്ഷണൽ)', 'ग्राहक GSTIN (वैकल्पिक)'], ['msgLang', 'Message language', 'സന്ദേശ ഭാഷ', 'संदेश की भाषा'],
     ['nNewOrder', 'New order {no} · {c} · fitting {f}', 'പുതിയ ഓർഡർ {no} · {c} · ഫിറ്റിംഗ് {f}', 'नया ऑर्डर {no} · {c} · फिटिंग {f}'], ['nResched', 'Dates changed {no} · {c} · produce {p} · fit {f}', 'തീയതി മാറി {no} · {c} · പ്രൊഡക്ഷൻ {p} · ഫിറ്റിംഗ് {f}', 'तारीख बदली {no} · {c} · प्रोडक्शन {p} · फिटिंग {f}'],
-    ['nProdOk', 'Production ongoing: {no} · {c}', 'പ്രൊഡക്ഷൻ ഓൺഗോയിങ്: {no} · {c}', 'प्रोडक्शन जारी है: {no} · {c}'], ['nProdNo', 'Production NOT OK: {no} · {c} — {r}', 'പ്രൊഡക്ഷൻ പറ്റില്ല: {no} · {c} — {r}', 'प्रोडक्शन नहीं: {no} · {c} — {r}'], ['nReady', 'Ready: {no} · {c}', 'റെഡി: {no} · {c}', 'तैयार: {no} · {c}'],
-    ['nFitOk', 'Fitting OK: {no} on {d}', 'ഫിറ്റിംഗ് OK: {no} {d}', 'फिटिंग OK: {no} {d}'], ['nFitNo', 'Fitting cannot go: {no} ({d}) — {r}', 'ഫിറ്റിംഗ് പോകില്ല: {no} ({d}) — {r}', 'फिटिंग नहीं जाएगी: {no} ({d}) — {r}'], ['nFitted', 'Fitted / delivered: {no} · {c}', 'ഫിറ്റ് ചെയ്തു: {no} · {c}', 'फिट हो गया: {no} · {c}'], ['nCancel', 'Order cancelled: {no} · {c}', 'ഓർഡർ റദ്ദാക്കി: {no} · {c}', 'ऑर्डर रद्द: {no} · {c}'],
+    ['nProdOk', 'Production ongoing: {no} · {c}', 'പ്രൊഡക്ഷൻ ഓൺഗോയിങ്: {no} · {c}', 'प्रोडक्शन जारी है: {no} · {c}'], ['nProdNo', 'Production pending, not ready: {no} · {c} — {r}. Please change the date.', 'പ്രൊഡക്ഷൻ പെൻഡിങ്, റെഡി ആയില്ല: {no} · {c} — {r}. തീയതി മാറ്റൂ.', 'प्रोडक्शन लंबित, तैयार नहीं: {no} · {c} — {r}. तारीख बदलें।'], ['nReady', 'Production ready: {no} · {c}', 'പ്രൊഡക്ഷൻ റെഡി: {no} · {c}', 'प्रोडक्शन तैयार: {no} · {c}'],
+    ['nFitOk', 'Fitting OK: {no} on {d}', 'ഫിറ്റിംഗ് OK: {no} {d}', 'फिटिंग OK: {no} {d}'], ['nFitNo', 'Fitting cannot go: {no} ({d}) — {r}', 'ഫിറ്റിംഗ് പോകില്ല: {no} ({d}) — {r}', 'फिटिंग नहीं जाएगी: {no} ({d}) — {r}'], ['nFitted', 'Done (fitted / delivered): {no} · {c}', 'ഡൺ (ഫിറ്റ് ചെയ്തു): {no} · {c}', 'पूरा (फिट हो गया): {no} · {c}'], ['nCancel', 'Order cancelled: {no} · {c}', 'ഓർഡർ റദ്ദാക്കി: {no} · {c}', 'ऑर्डर रद्द: {no} · {c}'],
     // ---- home reminders
     ['reminders', 'Reminders', 'ഓർമ്മപ്പെടുത്തൽ', 'याद दिलाना'], ['presentToday', 'Today', 'ഇന്ന്', 'आज'], ['fitToday', 'Fitting today', 'ഇന്ന് ഫിറ്റിംഗ്', 'आज फिटिंग'], ['fitNext7', 'Next 7 days', 'അടുത്ത 7 ദിവസം', 'अगले 7 दिन'], ['dueTom', 'Due tomorrow', 'നാളെ വേണം', 'कल चाहिए'], ['salesMonth', 'This month sales', 'ഈ മാസത്തെ വിൽപ്പന', 'इस महीने की बिक्री'],
     ['remFitToday', '{n} fitting(s) today', 'ഇന്ന് {n} ഫിറ്റിംഗ്', 'आज {n} फिटिंग'], ['remFitTom', '{n} fitting(s) tomorrow', 'നാളെ {n} ഫിറ്റിംഗ്', 'कल {n} फिटिंग'], ['remFitDelay', '{n} fitting(s) cannot go — reschedule', '{n} ഫിറ്റിംഗ് പോകില്ല — തീയതി മാറ്റണം', '{n} फिटिंग नहीं जाएगी — तारीख बदलें'], ['remProdDue', '{n} to produce by today/tomorrow', '{n} എണ്ണം ഇന്ന്/നാളെ ഉണ്ടാക്കണം', '{n} आज/कल बनाने हैं'],
-    ['remProdNo', '{n} marked NOT OK by production', '{n} ഓർഡർ പ്രൊഡക്ഷൻ പറ്റില്ലെന്ന് പറഞ്ഞു', '{n} ऑर्डर प्रोडक्शन ने मना किया'], ['remWaitProd', '{n} waiting for production answer', '{n} ഓർഡർ പ്രൊഡക്ഷൻ ഉത്തരം കാത്തിരിക്കുന്നു', '{n} ऑर्डर प्रोडक्शन के जवाब का इंतजार'], ['remMyFit', 'Your next fitting: {d} · {p}', 'നിങ്ങളുടെ അടുത്ത ഫിറ്റിംഗ്: {d} · {p}', 'आपकी अगली फिटिंग: {d} · {p}'],
+    ['remProdNo', '{n} pending: production not ready, change date', '{n} ഓർഡർ പെൻഡിങ്: പ്രൊഡക്ഷൻ റെഡി ആയില്ല, തീയതി മാറ്റണം', '{n} ऑर्डर लंबित: प्रोडक्शन तैयार नहीं, तारीख बदलें'], ['remWaitProd', '{n} waiting for production answer', '{n} ഓർഡർ പ്രൊഡക്ഷൻ ഉത്തരം കാത്തിരിക്കുന്നു', '{n} ऑर्डर प्रोडक्शन के जवाब का इंतजार'], ['remMyFit', 'Your next fitting: {d} · {p}', 'നിങ്ങളുടെ അടുത്ത ഫിറ്റിംഗ്: {d} · {p}', 'आपकी अगली फिटिंग: {d} · {p}'],
     ['remReqs', '{n} leave/advance requests', '{n} ലീവ്/അഡ്വാൻസ് അപേക്ഷകൾ', '{n} छुट्टी/एडवांस की अर्जी'], ['remSalary', '{n} salaries unpaid for {m}', '{m}-ലെ {n} ശമ്പളം ബാക്കി', '{m} की {n} सैलरी बाकी'], ['remInc', '{n} increments due', '{n} ഇൻക്രിമെന്റ് ആകാറായി', '{n} इन्क्रीमेंट देय'], ['remFollow', '{n} follow-ups due', '{n} ഫോളോ-അപ്പ് ബാക്കി', '{n} फॉलो-अप बाकी'],
     ['hasReminders', 'Needs attention', 'ശ്രദ്ധിക്കേണ്ടത്', 'ध्यान दें'], ['allGood', 'All clear 👍', 'എല്ലാം ശരി 👍', 'सब ठीक 👍'],
     // ---- products / stock / purchase
@@ -646,7 +646,7 @@ ACT['demo-reset'] = function () { DB.reset(); seedDemo(DB); toast('Demo data res
     ['code', 'Code', 'കോഡ്', 'कोड'], ['category', 'Category', 'വിഭാഗം', 'श्रेणी'], ['height', 'Height', 'ഉയരം', 'ऊंचाई'], ['width', 'Width', 'വീതി', 'चौड़ाई'], ['size', 'Size (H × W)', 'വലിപ്പം (ഉയരം × വീതി)', 'साइज (ऊंचाई × चौड़ाई)'], ['unit', 'Unit', 'യൂണിറ്റ്', 'यूनिट'], ['stock', 'Stock', 'സ്റ്റോക്ക്', 'स्टॉक'],
     ['sellPrice', 'Selling price', 'വിൽപ്പന വില', 'बिक्री भाव'], ['costPrice', 'Cost price (owner only)', 'ഉണ്ടാക്കുന്ന ചെലവ് (ഉടമയ്ക്ക് മാത്രം)', 'लागत (सिर्फ मालिक)'], ['rate', 'Rate', 'നിരക്ക്', 'भाव'], ['codeExists', 'Code already exists', 'കോഡ് മുമ്പേ ഉണ്ട്', 'कोड पहले से है'], ['activeProduct', 'Active', 'ആക്റ്റീവ്', 'चालू'],
     ['finishedGoods', 'Finished goods', 'റെഡി സാധനങ്ങൾ', 'तैयार माल'], ['materials', 'Raw materials', 'അസംസ്കൃത വസ്തുക്കൾ', 'कच्चा माल'], ['stockLog', 'Stock log', 'സ്റ്റോക്ക് ലോഗ്', 'स्टॉक लॉग'], ['adjustStock', 'Update stock', 'സ്റ്റോക്ക് മാറ്റുക', 'स्टॉक बदलें'], ['setStock', 'Set stock', 'സ്റ്റോക്ക് നൽകുക', 'स्टॉक डालें'], ['current', 'Current', 'ഇപ്പോൾ', 'अभी'], ['addRemove', 'Add / remove', 'കൂട്ടുക / കുറയ്ക്കുക', 'जोड़ें / घटाएं'],
-    ['makeBuyList', 'Make purchase list', 'വാങ്ങാനുള്ളവ ലിസ്റ്റ് ആക്കുക', 'खरीद सूची बनाएं'], ['needStock', 'Stock needed', 'വേണ്ട സ്റ്റോക്ക്', 'ज़रूरी स्टॉक'], ['lack', 'Short', 'കുറവ്', 'कमी'], ['mainShop', 'Main shop', 'പ്രധാന കട', 'मुख्य दुकान'], ['autoShop', 'Auto (from past purchases)', 'തനിയെ (മുമ്പത്തെ പർച്ചേസ് നോക്കി)', 'ऑटो'], ['editMaterial', 'Edit material', 'മെറ്റീരിയൽ തിരുത്തുക', 'सामग्री बदलें'], ['nothingShort', 'Nothing is short in stock', 'സ്റ്റോക്കിൽ കുറവുള്ളതൊന്നുമില്ല', 'कोई कमी नहीं'], ['planHint', 'Change the quantity, shop, or remove a line. Then make the slips.', 'അളവ്, കട മാറ്റാം, വേണ്ടാത്തത് ഒഴിവാക്കാം. ശേഷം സ്ലിപ്പ് ഉണ്ടാക്കുക.', 'मात्रा/दुकान बदलें, फिर पर्ची बनाएं।'], ['noShop', 'No shop chosen', 'കട തിരഞ്ഞെടുത്തിട്ടില്ല', 'दुकान नहीं चुनी'], ['makeSlips', 'Make purchase slips', 'പർച്ചേസ് സ്ലിപ്പ് ഉണ്ടാക്കുക', 'पर्ची बनाएं'], ['slipsMade', '{n} purchase slip(s) made', '{n} പർച്ചേസ് സ്ലിപ്പ് ഉണ്ടാക്കി', '{n} पर्ची बनी'], ['translateBtn', 'Translate to the other languages', 'മറ്റ് ഭാഷകളിലേക്ക് തർജ്ജമ ചെയ്യുക', 'दूसरी भाषाओं में अनुवाद करें'], ['trWorking', 'Translating…', 'തർജ്ജമ ചെയ്യുന്നു…', 'अनुवाद हो रहा है…'], ['trCheck', 'Please check the translation before posting.', 'പോസ്റ്റ് ചെയ്യുന്നതിന് മുമ്പ് തർജ്ജമ നോക്കൂ.', 'पोस्ट से पहले अनुवाद देख लें।'], ['trFail', 'Could not translate some. Type those yourself.', 'ചിലത് തർജ്ജമ ആയില്ല. അവ സ്വയം എഴുതൂ.', 'कुछ का अनुवाद नहीं हुआ। खुद लिखें।'], ['datePassed', 'Date passed', 'തീയതി കഴിഞ്ഞു', 'तारीख निकल गई'], ['langHint', 'Write in one language, the others can be translated.', 'ഒരു ഭാഷയിൽ എഴുതിയാൽ മതി, മറ്റുള്ളവ തർജ്ജമ ചെയ്യാം.', 'एक भाषा में लिखें, बाकी का अनुवाद हो सकता है।'], ['searchItem', 'Type to search item…', 'ഐറ്റം തിരയാൻ ടൈപ്പ് ചെയ്യൂ…', 'आइटम खोजने के लिए लिखें…'], ['addAsNew', 'Add as new item', 'പുതിയ ഐറ്റമായി ചേർക്കുക', 'नया आइटम जोड़ें'], ['noMatch', 'No saved item found', 'സേവ് ചെയ്ത ഐറ്റം കണ്ടില്ല', 'कोई आइटम नहीं मिला'], ['addMaterial', 'Add material', 'മെറ്റീരിയൽ ചേർക്കുക', 'सामग्री जोड़ें'], ['noMaterials', 'No materials', 'മെറ്റീരിയൽ ഇല്ല', 'कोई सामग्री नहीं'], ['toProduce', 'To produce', 'ഉണ്ടാക്കാനുള്ളത്', 'बनाना है'], ['history', 'History', 'ചരിത്രം', 'इतिहास'], ['min', 'Minimum', 'കുറഞ്ഞത്', 'न्यूनतम'],
+    ['makeBuyList', 'Make purchase list', 'വാങ്ങാനുള്ളവ ലിസ്റ്റ് ആക്കുക', 'खरीद सूची बनाएं'], ['needStock', 'Stock needed', 'വേണ്ട സ്റ്റോക്ക്', 'ज़रूरी स्टॉक'], ['lack', 'Short', 'കുറവ്', 'कमी'], ['mainShop', 'Main shop', 'പ്രധാന കട', 'मुख्य दुकान'], ['autoShop', 'Auto (from past purchases)', 'തനിയെ (മുമ്പത്തെ പർച്ചേസ് നോക്കി)', 'ऑटो'], ['editMaterial', 'Edit material', 'മെറ്റീരിയൽ തിരുത്തുക', 'सामग्री बदलें'], ['nothingShort', 'Nothing is short in stock', 'സ്റ്റോക്കിൽ കുറവുള്ളതൊന്നുമില്ല', 'कोई कमी नहीं'], ['planHint', 'Change the quantity, shop, or remove a line. Then make the slips.', 'അളവ്, കട മാറ്റാം, വേണ്ടാത്തത് ഒഴിവാക്കാം. ശേഷം സ്ലിപ്പ് ഉണ്ടാക്കുക.', 'मात्रा/दुकान बदलें, फिर पर्ची बनाएं।'], ['noShop', 'No shop chosen', 'കട തിരഞ്ഞെടുത്തിട്ടില്ല', 'दुकान नहीं चुनी'], ['makeSlips', 'Make purchase slips', 'പർച്ചേസ് സ്ലിപ്പ് ഉണ്ടാക്കുക', 'पर्ची बनाएं'], ['slipsMade', '{n} purchase slip(s) made', '{n} പർച്ചേസ് സ്ലിപ്പ് ഉണ്ടാക്കി', '{n} पर्ची बनी'], ['translateBtn', 'Translate to the other languages', 'മറ്റ് ഭാഷകളിലേക്ക് തർജ്ജമ ചെയ്യുക', 'दूसरी भाषाओं में अनुवाद करें'], ['trWorking', 'Translating…', 'തർജ്ജമ ചെയ്യുന്നു…', 'अनुवाद हो रहा है…'], ['trCheck', 'Please check the translation before posting.', 'പോസ്റ്റ് ചെയ്യുന്നതിന് മുമ്പ് തർജ്ജമ നോക്കൂ.', 'पोस्ट से पहले अनुवाद देख लें।'], ['trFail', 'Could not translate some. Type those yourself.', 'ചിലത് തർജ്ജമ ആയില്ല. അവ സ്വയം എഴുതൂ.', 'कुछ का अनुवाद नहीं हुआ। खुद लिखें।'], ['datePassed', 'Date passed', 'തീയതി കഴിഞ്ഞു', 'तारीख निकल गई'], ['langHint', 'Write in one language, the others can be translated.', 'ഒരു ഭാഷയിൽ എഴുതിയാൽ മതി, മറ്റുള്ളവ തർജ്ജമ ചെയ്യാം.', 'एक भाषा में लिखें, बाकी का अनुवाद हो सकता है।'], ['searchItem', 'Type to search item…', 'ഐറ്റം തിരയാൻ ടൈപ്പ് ചെയ്യൂ…', 'आइटम खोजने के लिए लिखें…'], ['addAsNew', 'Add as new item', 'പുതിയ ഐറ്റമായി ചേർക്കുക', 'नया आइटम जोड़ें'], ['noMatch', 'No saved item found', 'സേവ് ചെയ്ത ഐറ്റം കണ്ടില്ല', 'कोई आइटम नहीं मिला'], ['fitLate', 'Fitting delay: not marked done', 'ഫിറ്റിംഗ് ഡിലേ: ഡൺ അമർത്തിയിട്ടില്ല', 'फिटिंग में देरी: डन नहीं दबाया'], ['remFitLate', '{n} ready order(s): fitting date passed, fitting team has not marked Done', '{n} റെഡി ഓർഡർ: ഫിറ്റിംഗ് തീയതി കഴിഞ്ഞു, ഫിറ്റിംഗ് ടീം ഡൺ അമർത്തിയിട്ടില്ല', '{n} रेडी ऑर्डर: फिटिंग की तारीख निकल गई, फिटिंग टीम ने डन नहीं दबाया'], ['popTitle', 'Today for you', 'നിങ്ങൾക്കുള്ള ഇന്നത്തെ കാര്യങ്ങൾ', 'आज आपके लिए'], ['popOk', 'OK, understood', 'ശരി, മനസ്സിലായി', 'ठीक है'], ['prodLate', 'Production date passed', 'പ്രൊഡക്ഷൻ തീയതി കഴിഞ്ഞു', 'प्रोडक्शन की तारीख निकल गई'], ['addMaterial', 'Add material', 'മെറ്റീരിയൽ ചേർക്കുക', 'सामग्री जोड़ें'], ['noMaterials', 'No materials', 'മെറ്റീരിയൽ ഇല്ല', 'कोई सामग्री नहीं'], ['toProduce', 'To produce', 'ഉണ്ടാക്കാനുള്ളത്', 'बनाना है'], ['history', 'History', 'ചരിത്രം', 'इतिहास'], ['min', 'Minimum', 'കുറഞ്ഞത്', 'न्यूनतम'],
     ['newPurchase', 'New purchase', 'പുതിയ വാങ്ങൽ', 'नई खरीद'], ['editPurchase', 'Edit purchase', 'വാങ്ങൽ തിരുത്തുക', 'खरीद बदलें'], ['noPurchases', 'No purchases', 'വാങ്ങലുകൾ ഇല്ല', 'कोई खरीद नहीं'], ['shops', 'Shops', 'കടകൾ', 'दुकानें'], ['shop', 'Shop', 'കട', 'दुकान'], ['shopName', 'Shop name', 'കടയുടെ പേര്', 'दुकान का नाम'], ['addShop', 'Add shop', 'കട ചേർക്കുക', 'दुकान जोड़ें'], ['editShop', 'Edit shop', 'കട തിരുത്തുക', 'दुकान बदलें'], ['noShops', 'No shops', 'കടകൾ ഇല്ല', 'कोई दुकान नहीं'], ['suppliesWhat', 'Supplies', 'നൽകുന്നത്', 'क्या देते हैं'],
     ['toBuy', 'To buy', 'വാങ്ങണം', 'खरीदना है'], ['pickups', 'Pickups', 'പിക്കപ്പ്', 'पिकअप'], ['markPicked', 'Picked up', 'എടുത്തു', 'उठा लिया'], ['recordBill', 'Add bill', 'ബിൽ ചേർക്കുക', 'बिल जोड़ें'], ['billAmt', 'Bill amount', 'ബിൽ തുക', 'बिल की रकम'], ['billPhoto', 'Bill photo', 'ബിൽ ഫോട്ടോ', 'बिल की फोटो'], ['addToMaterials', 'Add items to materials stock', 'ഐറ്റങ്ങൾ മെറ്റീരിയൽ സ്റ്റോക്കിൽ ചേർക്കുക', 'आइटम सामग्री स्टॉक में जोड़ें'], ['bought', 'Bought', 'വാങ്ങി', 'खरीदा'], ['quickItems', 'Saved items (tap to add)', 'സ്ഥിരം ഐറ്റങ്ങൾ (അമർത്തി ചേർക്കുക)', 'पहले के आइटम (दबाकर जोड़ें)'], ['repeatOrder', 'Repeat this purchase', 'ഇതേ വാങ്ങൽ വീണ്ടും', 'यही खरीद दोबारा'],
     ['waShop', 'WhatsApp shop', 'കടയ്ക്ക് വാട്സ്ആപ്പ്', 'दुकान को व्हाट्सऐप'], ['waSlip', 'Pickup slip', 'പിക്കപ്പ് സ്ലിപ്', 'पिकअप पर्ची'], ['nPickup', 'Pickup: {no} from {s}', 'പിക്കപ്പ്: {no} — {s}', 'पिकअप: {no} — {s}'], ['nPicked', 'Picked up: {no} from {s}', 'എടുത്തു: {no} — {s}', 'उठा लिया: {no} — {s}'],
@@ -749,7 +749,9 @@ function lineInStock(l) { return !l.custom && l.pid && stockOf(l.pid) >= num(l.q
 function allInStock(o) { return !!(o.lines && o.lines.length) && o.lines.every(lineInStock); }
 function pimg(code, photo) { return photo || ('img/' + String(code || '').replace('-', '') + '.jpg'); }
 function lineImg(l) { var p = l.pid ? prodOf(l.pid) : null; return l.photo || (p && p.photo) || (l.custom ? '' : pimg(l.code || (p && p.code))); }
-function orderStale(o) { return !!o.fitDate && o.fitDate < todayStr() && (o.fitOk === 'ok' || o.status === 'ready' || o.status === 'fitted'); }
+function fitLate(o) { return o.status === 'ready' && !!o.fitDate && o.fitDate < todayStr(); }
+function lateDays(a, b) { return a && b && a < b ? Math.round((pd(b) - pd(a)) / 86400000) : 0; }
+function orderStale(o) { return !!o.fitDate && o.fitDate < todayStr() && (o.fitOk === 'ok' || o.status === 'fitted'); }
 function orderOpen(o) { return o.status !== 'closed' && o.status !== 'cancelled' && o.status !== 'fitted'; }
 function itemsSummary(o, n) {
   var a = (o.lines || []).map(function (l) { return (l.code ? l.code + ' ' : '') + l.name + ' ×' + qtyU(l); });
@@ -761,10 +763,14 @@ function stLabel(o) {
 function oFlags(o) {
   var f = [];
   if (o.status === 'cancelled') return '';
-  if (o.prodOk === 'no') f.push('<span class="chip bad">' + esc(T('prodNo')) + '</span>');
-  else if (o.prodOk === 'ok') f.push('<span class="chip ok">' + esc(T('prodYes')) + '</span>');
-  else if (allInStock(o)) f.push('<span class="chip ok">' + esc(T('inStockAuto')) + '</span>');
-  else if (o.status === 'new') f.push('<span class="chip warn">' + esc(T('waitProd')) + '</span>');
+  if (o.status === 'new') {
+    if (o.prodOk === 'no') f.push('<span class="chip bad">' + esc(T('prodNo')) + '</span>');
+    else if (o.prodOk === 'ok') f.push('<span class="chip ok">' + esc(T('prodYes')) + '</span>');
+    else if (allInStock(o)) f.push('<span class="chip ok">' + esc(T('inStockAuto')) + '</span>');
+    else f.push('<span class="chip warn">' + esc(T('waitProd')) + '</span>');
+    if (o.prodDate && o.prodDate < todayStr() && o.prodOk !== 'no') f.push('<span class="chip bad">' + esc(T('prodLate')) + '</span>');
+  }
+  if (fitLate(o)) f.push('<span class="chip bad">' + esc(T('fitLate')) + '</span>');
   if (isOwner() && orderStale(o) && o.status !== 'fitted') f.push('<span class="chip warn">' + esc(T('datePassed')) + '</span>');
   if (o.fitOk === 'delay') f.push('<span class="chip bad">' + esc(T('fitDelay')) + '</span>');
   else if (o.fitOk === 'ok') f.push('<span class="chip ok">' + esc(T('fitYes')) + '</span>');
@@ -783,6 +789,29 @@ function orderCard(o) {
     '<div class="sm mut" style="margin-top:2px">' + esc(itemsSummary(o)) + '</div>' + dateLine(o) + '<div class="row wrapr">' + oFlags(o) + '</div></div>';
 }
 
+/* ---------- chime + popup on app open ---------- */
+var AC = null;
+function chime() {
+  try {
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    AC = AC || new C();
+    var go = function () { [880, 1175, 1480].forEach(function (f, i) { var o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime + i * 0.22; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6); o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + 0.65); }); };
+    if (AC.state === 'suspended') { AC.resume().then(go).catch(function () { /* */ }); } else go();
+    if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
+  } catch (e) { /* */ }
+}
+function openPopup() {
+  if (!S.user || S.popShown) return;
+  var r = reminders();
+  if (!r.length && !D('orders').length && S.popTries++ < 6) { setTimeout(openPopup, 800); return; }
+  S.popShown = true;
+  if (!r.length) return;
+  var rows = r.map(function (x) { return '<div class="alertbar ' + (x.c === 'bad' ? 'urgent' : '') + '" style="margin-bottom:6px"><div class="grow">' + (x.c === 'bad' ? '🚨 ' : '🔔 ') + esc(x.t) + '</div></div>'; }).join('');
+  openSheet('<h2>🔔 ' + esc(T('popTitle')) + '</h2>' + rows + '<button class="btn primary block" style="margin-top:8px" data-act="close">' + esc(T('popOk')) + '</button>');
+  chime();
+  if (!AC || AC.state !== 'running') { var once = function () { document.removeEventListener('pointerdown', once, true); if (qs('sheetHost') && qs('sheetHost').innerHTML) chime(); }; document.addEventListener('pointerdown', once, true); }
+}
+
 /* ---------- reminders / home ---------- */
 function reminders() {
   var r = [], t = todayStr(), tm = addDays(t, 1), os = D('orders').filter(orderOpen);
@@ -790,6 +819,7 @@ function reminders() {
   var fitToday = cnt(function (o) { return o.fitDate === t; }), fitTom = cnt(function (o) { return o.fitDate === tm; });
   if (fitToday) r.push({ c: 'info', t: T('remFitToday', { n: fitToday }), go: ['orders', 'fit'] });
   if (fitTom) r.push({ c: 'info', t: T('remFitTom', { n: fitTom }), go: ['orders', 'fit'] });
+  var fl = cnt(fitLate); if (fl) r.push({ c: 'bad', t: T('remFitLate', { n: fl }), go: ['orders', 'fit'] });
   if (is('production', 'owner', 'sales')) {
     var pt = cnt(function (o) { return o.prodDate && o.prodDate <= tm && o.status === 'new' && o.prodOk !== 'no'; });
     if (pt) r.push({ c: 'warn', t: T('remProdDue', { n: pt }), go: ['orders', 'prod'] });
@@ -935,12 +965,12 @@ function reasonSheet(title, cb) {
   openSheet('<h2>' + esc(title) + '</h2><label class="l">' + esc(T('reason')) + '</label><textarea id="rs_txt"></textarea><div class="two" style="margin-top:12px"><button class="btn" data-act="close">' + esc(T('cancel')) + '</button><button class="btn primary" data-act="reason-go">' + esc(T('save')) + '</button></div>');
 }
 ACT['reason-go'] = function () { var f = S.sheetFn, t = val('rs_txt').trim(); if (!t) { toast(T('reasonNeeded')); return; } closeSheet(); if (f) f(t); };
-ACT['ord-prod-ok'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { prodOk: 'ok', prodNote: '', prodBy: myName(), history: hist(o, 'Production OK') }); notify(['sales', 'owner'], T('nProdOk', { no: o.no, c: o.custName })); closeSheet(); toast(T('saved')); };
-ACT['ord-prod-no'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); reasonSheet(T('prodNoBtn'), function (r) { upd('orders', o.id, { prodOk: 'no', prodNote: r, prodBy: myName(), history: hist(o, 'Production NOT OK: ' + r) }); notify(['sales', 'owner'], T('nProdNo', { no: o.no, c: o.custName, r: r }), { urgent: true, orderId: o.id }); txReason(o.id, 'prodNote'); toast(T('saved')); }); };
-ACT['ord-ready'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { status: 'ready', readyAt: Date.now(), prodBy: myName(), history: hist(o, 'Marked ready') }); notify(['sales', 'owner', 'fitting'], T('nReady', { no: o.no, c: o.custName }), { orderId: o.id }); closeSheet(); toast(T('saved')); };
+ACT['ord-prod-ok'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { prodOk: 'ok', prodNote: '', prodBy: myName(), history: hist(o, 'Production ongoing') }); notify(['sales', 'owner'], T('nProdOk', { no: o.no, c: o.custName })); closeSheet(); toast(T('saved')); };
+ACT['ord-prod-no'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); reasonSheet(T('prodNoBtn'), function (r) { upd('orders', o.id, { prodOk: 'no', prodNote: r, prodBy: myName(), history: hist(o, 'Pending, not ready: ' + r) }); notify(['sales', 'owner'], T('nProdNo', { no: o.no, c: o.custName, r: r }), { urgent: true, orderId: o.id }); txReason(o.id, 'prodNote'); toast(T('saved')); }); };
+ACT['ord-ready'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { status: 'ready', prodOk: 'ok', prodNote: '', prodNoteTx: null, readyAt: Date.now(), prodBy: myName(), history: hist(o, 'Production ready' + (lateDays(o.prodDate, todayStr()) ? ' (' + lateDays(o.prodDate, todayStr()) + ' day late)' : '')), prodLateDays: lateDays(o.prodDate, todayStr()) }); notify(['sales', 'owner', 'fitting'], T('nReady', { no: o.no, c: o.custName }), { orderId: o.id }); closeSheet(); toast(T('saved')); };
 ACT['ord-fit-ok'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { fitOk: 'ok', fitNote: '', fitBy: myName(), history: hist(o, 'Fitting OK for ' + o.fitDate) }); notify(['sales', 'owner'], T('nFitOk', { no: o.no, d: fdateS(o.fitDate) })); closeSheet(); toast(T('saved')); };
 ACT['ord-fit-no'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); reasonSheet(T('fitNoBtn'), function (r) { upd('orders', o.id, { fitOk: 'delay', fitNote: r, fitBy: myName(), history: hist(o, 'Cannot fit on ' + o.fitDate + ': ' + r) }); notify(['sales', 'owner'], T('nFitNo', { no: o.no, d: fdateS(o.fitDate), r: r }), { urgent: true, orderId: o.id }); txReason(o.id, 'fitNote'); toast(T('saved')); }); };
-ACT['ord-fitted'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { status: 'fitted', fittedAt: Date.now(), fitBy: myName(), history: hist(o, 'Fitted / delivered') }); notify(['sales', 'owner'], T('nFitted', { no: o.no, c: o.custName })); closeSheet(); toast(T('saved')); };
+ACT['ord-fitted'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { status: 'fitted', fittedAt: Date.now(), fitBy: myName(), history: hist(o, 'Done (fitted / delivered)' + (lateDays(o.fitDate, todayStr()) ? ' (' + lateDays(o.fitDate, todayStr()) + ' day late - fitting team)' : '')), fitLateDays: lateDays(o.fitDate, todayStr()) }); notify(['sales', 'owner'], T('nFitted', { no: o.no, c: o.custName })); closeSheet(); toast(T('saved')); };
 ACT['ord-close'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { status: 'closed', history: hist(o, 'Closed') }); closeSheet(); toast(T('saved')); };
 ACT['ord-del'] = function (el) {
   if (!isOwner()) return; var o = byId('orders', el.getAttribute('data-id')); if (!o) return;
@@ -1024,7 +1054,7 @@ ACT['of-save'] = function () {
   else {
     var chg = [];
     if (old.fitDate !== o.fitDate) { chg.push('fit ' + old.fitDate + ' → ' + o.fitDate); o.fitOk = null; o.fitNote = ''; }
-    if (old.prodDate !== o.prodDate) chg.push('produce ' + old.prodDate + ' → ' + o.prodDate);
+    if (old.prodDate !== o.prodDate) { chg.push('produce ' + old.prodDate + ' → ' + o.prodDate); if (o.prodOk === 'no') { o.prodOk = null; o.prodNote = ''; o.prodNoteTx = null; } }
     o.history = hist(old, chg.length ? 'Rescheduled: ' + chg.join(', ') : 'Edited');
     if (chg.length) notify(['production', 'fitting', 'owner'], T('nResched', { no: o.no, c: o.custName, p: fdateS(o.prodDate), f: fdateS(o.fitDate) }), { orderId: id });
   }
