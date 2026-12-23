@@ -619,6 +619,10 @@ ACT['demo-reset'] = function () { DB.reset(); seedDemo(DB); toast('Demo data res
     ['qs_draft', 'Draft', 'ഡ്രാഫ്റ്റ്', 'ड्राफ्ट'], ['qs_sent', 'Sent', 'അയച്ചു', 'भेजा'], ['qs_accepted', 'Accepted', 'അംഗീകരിച്ചു', 'स्वीकृत'], ['qs_invoiced', 'Invoiced', 'ഇൻവോയ്സ് ആയി', 'इनवॉइस बना'], ['qs_rejected', 'Rejected', 'നിരസിച്ചു', 'अस्वीकृत'],
     // ---- orders
     ['newOrder', 'New order', 'പുതിയ ഓർഡർ', 'नया ऑर्डर'], ['editOrder', 'Edit order', 'ഓർഡർ തിരുത്തുക', 'ऑर्डर बदलें'], ['noOrders', 'No orders', 'ഓർഡറുകൾ ഇല്ല', 'कोई ऑर्डर नहीं'], ['openOrders', 'Open orders', 'തുറന്ന ഓർഡറുകൾ', 'चालू ऑर्डर'],
+    ['fTabToday', 'Today', 'ഇന്ന്', 'आज'], ['fTabUp', 'Upcoming', 'വരാനുള്ളത്', 'आने वाले'], ['fTabMiss', 'Not marked', 'രേഖപ്പെടുത്താത്തത്', 'दर्ज नहीं'], ['fTabDone', 'Fitting done', 'ഫിറ്റിംഗ് കഴിഞ്ഞത്', 'फिटिंग पूरी'], ['fTabMonth', 'This month', 'ഈ മാസം', 'इस महीने'],
+    ['fMissHint', 'The fitting date is over but these were not marked Done. Open and mark Done, or reschedule.', 'ഫിറ്റിംഗ് തീയതി കഴിഞ്ഞു, പക്ഷേ ചെയ്തതായി രേഖപ്പെടുത്തിയിട്ടില്ല. തുറന്ന് Done ആക്കുക, അല്ലെങ്കിൽ തീയതി മാറ്റാൻ പറയുക.', 'तारीख निकल गई पर Done नहीं किया। खोलकर Done करें।'],
+    ['fMonTotal', 'Fittings this month', 'ഈ മാസത്തെ ഫിറ്റിംഗ്', 'इस महीने की फिटिंग'], ['fMonDone', 'Done', 'കഴിഞ്ഞത്', 'पूरी'], ['fMonLeft', 'Still to do', 'ഇനി ബാക്കി', 'बाकी'], ['fMonMiss', 'Not marked', 'രേഖപ്പെടുത്താത്തത്', 'दर्ज नहीं'], ['fByDate', 'Remaining, date by date', 'ബാക്കിയുള്ളത് തീയതി തിരിച്ച്', 'बाकी, तारीख अनुसार'], ['fNone', 'Nothing here', 'ഒന്നുമില്ല', 'कुछ नहीं'],
+    ['pickedAgo', 'Picked up', 'എടുത്തു', 'उठाया'], ['pickedBillWait', 'Bill not added yet', 'ബിൽ ചേർത്തിട്ടില്ല', 'बिल नहीं जोड़ा'],
     ['tabUpcoming', 'Upcoming', 'വരാനുള്ളത്', 'आने वाले'], ['tabProduce', 'Production', 'പ്രൊഡക്ഷൻ', 'प्रोडक्शन'], ['tabFitting', 'Fitting', 'ഫിറ്റിംഗ്', 'फिटिंग'], ['tabDone', 'Done', 'കഴിഞ്ഞത്', 'पूरे'],
     ['fitDate', 'Fitting date', 'ഫിറ്റിംഗ് തീയതി', 'फिटिंग की तारीख'], ['prodDate', 'Production date', 'പ്രൊഡക്ഷൻ തീയതി', 'प्रोडक्शन की तारीख'], ['prodDateHint', 'Default: one day before fitting', 'സാധാരണ: ഫിറ്റിംഗിന് ഒരു ദിവസം മുമ്പ്', 'सामान्य: फिटिंग से एक दिन पहले'],
     ['produceBy', 'Produce by', 'ഉണ്ടാക്കേണ്ട തീയതി', 'बनाने की तारीख'], ['fitOn', 'Fit on', 'ഫിറ്റിംഗ്', 'फिटिंग'], ['badDates', 'Production date must not be after fitting date', 'പ്രൊഡക്ഷൻ തീയതി ഫിറ്റിംഗിന് ശേഷം ആകരുത്', 'प्रोडक्शन की तारीख फिटिंग के बाद नहीं हो सकती'],
@@ -875,16 +879,44 @@ ACT['rem-go'] = function (el) { var r = el.getAttribute('data-r'), t = el.getAtt
 /* ---------- orders list ---------- */
 function activeStaff() { return D('staff').filter(function (s) { return s.active !== false; }); }
 VIEWS.orders = function () {
-  var def = is('production') ? 'prod' : is('fitting') ? 'fit' : 'up', tab = curTab('orders', def);
-  var tabs = [['up', T('tabUpcoming')], ['prod', T('tabProduce')], ['fit', T('tabFitting')], ['done', T('tabDone')]];
+  var fo = is('fitting'), def = is('production') ? 'prod' : fo ? 'ftoday' : 'up', tab = curTab('orders', def);
+  if (fo && !FTABS[tab]) tab = 'ftoday';
+  var tabs = fo ? [['ftoday', T('fTabToday')], ['fup', T('fTabUp')], ['fmiss', T('fTabMiss') + (fitMiss().length ? ' (' + fitMiss().length + ')' : '')], ['fdone', T('fTabDone')], ['fmonth', T('fTabMonth')]] : [['up', T('tabUpcoming')], ['prod', T('tabProduce')], ['fit', T('tabFitting')], ['done', T('tabDone')]];
   var h = '';
   if (is('sales', 'owner')) h += '<button class="btn primary block" style="margin-bottom:10px" data-act="ord-new">+ ' + esc(T('newOrder')) + '</button>';
   h += '<div class="tabs">' + tabs.map(function (x) { return '<button class="' + (tab === x[0] ? 'on' : '') + '" data-act="tab" data-t="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
   h += '<input type="search" id="oq" data-inp="oq" placeholder="' + esc(T('search')) + '" value="' + esc(S.q) + '" style="margin-bottom:10px"><div id="olist">' + orderList(tab) + '</div>';
   return h;
 };
+var FTABS = { ftoday: 1, fup: 1, fmiss: 1, fdone: 1, fmonth: 1 };
+function fitMiss() { var t = todayStr(); return D('orders').filter(function (o) { return orderOpen(o) && o.fitDate && o.fitDate < t; }); }
+function fitUpcomingDates(n) { var t = todayStr(), m = {}; D('orders').forEach(function (o) { if (orderOpen(o) && o.fitDate && o.fitDate > t) m[o.fitDate] = 1; }); return Object.keys(m).sort().slice(0, n); }
+function fitMonthReport() {
+  var t = todayStr(), m = monthOf(t), all = D('orders').filter(function (o) { return o.fitDate && monthOf(o.fitDate) === m && o.status !== 'cancelled'; });
+  var done = all.filter(function (o) { return o.status === 'fitted' || o.status === 'closed'; }), left = all.filter(function (o) { return orderOpen(o) && o.fitDate >= t; }), miss = all.filter(function (o) { return orderOpen(o) && o.fitDate < t; });
+  var h = kpiHtml([[T('fMonTotal'), '' + all.length, 'red'], [T('fMonDone'), '' + done.length], [T('fMonLeft'), '' + left.length], [T('fMonMiss'), '' + miss.length]]);
+  var by = {}; left.forEach(function (o) { (by[o.fitDate] || (by[o.fitDate] = [])).push(o); });
+  var ds = Object.keys(by).sort();
+  h += '<div class="sec">' + esc(T('fByDate')) + '</div>' + (ds.length ? ds.map(function (d) { return '<div class="card"><div class="row sp"><b>' + esc(fdate(d)) + '</b><span class="chip info">' + by[d].length + '</span></div><div class="sm mut">' + esc(by[d].map(function (o) { return (o.custPlace || o.custName || ''); }).join(' · ')) + '</div></div>'; }).join('') : '<div class="empty">' + esc(T('fNone')) + '</div>');
+  return h;
+}
 function orderList(tab) {
+  if (tab === 'fmonth') return fitMonthReport();
   var q = (S.q || '').toLowerCase(), os = D('orders').slice();
+  if (FTABS[tab]) {
+    var t = todayStr(), ud = fitUpcomingDates(2);
+    os = os.filter(function (o) {
+      if (q && (String(o.no) + ' ' + o.custName + ' ' + o.custPlace + ' ' + itemsSummary(o, 50)).toLowerCase().indexOf(q) < 0) return false;
+      if (tab === 'fdone') return o.status === 'fitted' || o.status === 'closed';
+      if (!orderOpen(o) || !o.fitDate) return false;
+      if (tab === 'ftoday') return o.fitDate === t;
+      if (tab === 'fup') return ud.indexOf(o.fitDate) >= 0;
+      return o.fitDate < t;
+    });
+    os.sort(function (a, b) { if (tab === 'fdone') return (b.fittedAt || b.createdAt || 0) - (a.fittedAt || a.createdAt || 0); return a.fitDate > b.fitDate ? 1 : a.fitDate < b.fitDate ? -1 : 0; });
+    if (tab === 'fdone') os = os.slice(0, 60);
+    return (tab === 'fmiss' && os.length ? '<div class="banner" style="margin-bottom:10px">' + esc(T('fMissHint')) + '</div>' : '') + (os.length ? os.map(orderCard).join('') : '<div class="empty">' + esc(T('fNone')) + '</div>');
+  }
   os = os.filter(function (o) {
     if (q && (String(o.no) + ' ' + o.custName + ' ' + o.custPlace + ' ' + itemsSummary(o, 50)).toLowerCase().indexOf(q) < 0) return false;
     if (tab === 'done') return !orderOpen(o) || (!isOwner() && orderStale(o));
@@ -898,7 +930,7 @@ function orderList(tab) {
   os.sort(function (a, b) { if (tab === 'done') return (b.createdAt || 0) - (a.createdAt || 0); var x = a[key] || '9999', y = b[key] || '9999'; return x > y ? 1 : x < y ? -1 : 0; });
   return os.length ? os.map(orderCard).join('') : '<div class="empty">' + esc(T('noOrders')) + '</div>';
 }
-CHG.oq = function (t) { S.q = t.value; var e = qs('olist'); if (e) e.innerHTML = orderList(curTab('orders', is('production') ? 'prod' : is('fitting') ? 'fit' : 'up')); };
+CHG.oq = function (t) { S.q = t.value; var e = qs('olist'), ct = curTab('orders', is('production') ? 'prod' : is('fitting') ? 'ftoday' : 'up'); if (is('fitting') && !FTABS[ct]) ct = 'ftoday'; if (e) e.innerHTML = orderList(ct); };
 ACT['ord-open'] = function (el) { openOrder(el.getAttribute('data-id')); };
 
 /* ---------- messages ---------- */
@@ -1086,8 +1118,10 @@ function readPhoto(file, max, cb) {
       var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
       cb(c.toDataURL('image/jpeg', 0.75));
     };
+    im.onerror = function () { toast('Photo could not be read. Try another photo (JPG / PNG).'); };
     im.src = fr.result;
   };
+  fr.onerror = function () { toast('Photo could not be read'); };
   fr.readAsDataURL(file);
 }
 function priceOf(pid) { var p = byId('prices', pid); return p ? num(p.sell) : 0; }
@@ -1320,7 +1354,7 @@ function msgPickupSlip(p, lg) {
   return 'Pickup slip ' + p.no + '\nShop: ' + (p.supplierName || '') + (p.supplierPlace ? ' (' + p.supplierPlace + ')' : '') + (p.supplierPhone ? '\nPhone: ' + p.supplierPhone : '') + '\nBring:\n' + items + (p.note ? '\nNote: ' + p.note : '');
 }
 VIEWS.purchase = function () {
-  var canP = is('owner', 'production'), tab = curTab('purchase', 'open'), tabs = [['open', T('toBuy')], ['done', T('bought')]]; if (canP) tabs.push(['shops', T('shops')]);
+  var canP = is('owner', 'production'), tab = curTab('purchase', 'open'), tabs = [['open', T('toBuy')], ['done', is('fitting') ? T('ps_picked') : T('bought')]]; if (canP) tabs.push(['shops', T('shops')]);
   var h = '';
   if (canP) h += '<button class="btn primary block" style="margin-bottom:10px" data-act="pur-new">+ ' + esc(T('newPurchase')) + '</button>';
   h += '<div class="tabs">' + tabs.map(function (x) { return '<button class="' + (tab === x[0] ? 'on' : '') + '" data-act="tab" data-t="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
@@ -1332,9 +1366,10 @@ VIEWS.purchase = function () {
   }
   var me = S.user.staffId, a = D('purchases').filter(function (p) {
     if (is('fitting') && p.driverId && p.driverId !== me) return false;
+    if (is('fitting')) return tab === 'done' ? (p.status === 'picked' || p.status === 'bought') : p.status === 'to-buy';
     return tab === 'done' ? p.status === 'bought' : p.status !== 'bought';
   });
-  h += a.length ? a.map(function (p) { return '<div class="card tap" data-act="pur-open" data-id="' + esc(p.id) + '"><div class="row sp"><div class="grow"><b>' + esc(p.no) + '</b> · ' + esc(p.supplierName || '') + '</div><span class="chip ' + (p.status === 'bought' ? 'ok' : p.status === 'picked' ? 'info' : 'warn') + '">' + esc(T('ps_' + p.status)) + '</span></div><div class="sm mut">' + esc((p.lines || []).map(function (l) { return l.name + ' ' + l.qty + (l.unit || ''); }).join(', ')) + '</div>' + (p.driverName ? '<div class="xs mut">🚚 ' + esc(p.driverName) + '</div>' : '') + '</div>'; }).join('') : '<div class="empty">' + esc(T('noPurchases')) + '</div>';
+  h += a.length ? a.map(function (p) { return '<div class="card tap" data-act="pur-open" data-id="' + esc(p.id) + '"><div class="row sp"><div class="grow"><b>' + esc(p.no) + '</b> · ' + esc(p.supplierName || '') + '</div><span class="chip ' + (p.status === 'bought' ? 'ok' : p.status === 'picked' ? 'info' : 'warn') + '">' + esc(T('ps_' + p.status)) + '</span></div><div class="sm mut">' + esc((p.lines || []).map(function (l) { return l.name + ' ' + l.qty + (l.unit || ''); }).join(', ')) + '</div>' + (p.driverName ? '<div class="xs mut">🚚 ' + esc(p.driverName) + '</div>' : '') + (p.status === 'picked' && p.pickedAt && !is('fitting') ? '<div class="xs mut">' + esc(T('pickedAgo')) + ' ' + esc(fdate(ymd(new Date(p.pickedAt)))) + ' · ' + esc(T('daysAgo', { n: Math.max(0, Math.round((Date.now() - p.pickedAt) / 86400000)) })) + ' · ' + esc(T('pickedBillWait')) + '</div>' : '') + '</div>'; }).join('') : '<div class="empty">' + esc(T('noPurchases')) + '</div>';
   return h;
 };
 var SF = null;
@@ -2114,7 +2149,10 @@ function makePdf(canvases) {
 }
 function deliverPdf(blob, name, title) {
   var file; try { file = new File([blob], name, { type: 'application/pdf' }); } catch (e) { file = null; }
-  if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: title || name }).catch(function () { /* cancelled */ }); return; }
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: title || name }).catch(function (e) { if (e && e.name === 'AbortError') return; dlPdf(blob, name); }); return; }
+  dlPdf(blob, name);
+}
+function dlPdf(blob, name) {
   var u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { document.body.removeChild(a); }, 300);
   setTimeout(function () { URL.revokeObjectURL(u); }, 60000); toast(T('pdfSaved'));
 }
@@ -2208,6 +2246,16 @@ document.documentElement.lang = S.lang;
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* */ }); }); }
 window.addEventListener('error', function (e) { try { var b = qs('toastHost'); if (b) toast('Error: ' + (e.message || '')); } catch (x) { /* */ } });
 window.__astar = { S: S, VIEWS: VIEWS, ACT: ACT, D: D, DB: function () { return DB; }, T: T, L: L, PERM: PERM };
+/* in-app browsers (WhatsApp / Facebook / Instagram / Android WebView) cannot pick photos, share or save PDFs: ask to open in the real browser */
+try {
+  var _ua = navigator.userAgent || '', _inapp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)|Telegram|Snapchat|MiuiBrowser.*XiaoMi.*Mb/i.test(_ua) && !(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (_inapp) window.addEventListener('load', function () {
+    var b = document.createElement('div'); b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99998;background:#14201C;color:#fff;padding:12px 14px;border-radius:12px;font:600 14px/1.4 system-ui,sans-serif;display:flex;gap:10px;align-items:center';
+    var u = location.href.replace(/^https?:\/\//, ''), isA = /Android/i.test(_ua);
+    b.innerHTML = '<span style="flex:1">Photos, PDF and sharing do not work in this window. Open in Chrome.</span>' + (isA ? '<a style="background:#D91E2E;color:#fff;padding:8px 12px;border-radius:8px;text-decoration:none" href="intent://' + u.replace(/"/g, '') + '#Intent;scheme=https;package=com.android.chrome;end">Open Chrome</a>' : '') + '<span style="padding:6px" onclick="this.parentNode.remove()">✕</span>';
+    document.body.appendChild(b);
+  });
+} catch (e) { /* */ }
 if (/[?&]demo=1/.test(location.search)) bootDemo();
 else if (cfgReady() && window.firebase) bootFirebase();
 else loginView();
