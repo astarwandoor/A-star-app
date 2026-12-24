@@ -619,6 +619,8 @@ ACT['demo-reset'] = function () { DB.reset(); seedDemo(DB); toast('Demo data res
     ['qs_draft', 'Draft', 'ഡ്രാഫ്റ്റ്', 'ड्राफ्ट'], ['qs_sent', 'Sent', 'അയച്ചു', 'भेजा'], ['qs_accepted', 'Accepted', 'അംഗീകരിച്ചു', 'स्वीकृत'], ['qs_invoiced', 'Invoiced', 'ഇൻവോയ്സ് ആയി', 'इनवॉइस बना'], ['qs_rejected', 'Rejected', 'നിരസിച്ചു', 'अस्वीकृत'],
     // ---- orders
     ['newOrder', 'New order', 'പുതിയ ഓർഡർ', 'नया ऑर्डर'], ['editOrder', 'Edit order', 'ഓർഡർ തിരുത്തുക', 'ऑर्डर बदलें'], ['noOrders', 'No orders', 'ഓർഡറുകൾ ഇല്ല', 'कोई ऑर्डर नहीं'], ['openOrders', 'Open orders', 'തുറന്ന ഓർഡറുകൾ', 'चालू ऑर्डर'],
+    ['tabOngoing', 'Ongoing', 'നടക്കുന്നത്', 'जारी'], ['tabReadyDone', 'Production ready', 'പ്രൊഡക്ഷൻ കഴിഞ്ഞത്', 'प्रोडक्शन तैयार'], ['pMonTotal', 'Productions this month', 'ഈ മാസത്തെ പ്രൊഡക്ഷൻ', 'इस महीने प्रोडक्शन'],
+    ['pMissHint', 'The production date is over but these are not marked Ready. Open and mark Ready, or ask for a new date.', 'പ്രൊഡക്ഷൻ തീയതി കഴിഞ്ഞു, പക്ഷേ റെഡി ആക്കിയിട്ടില്ല. തുറന്ന് റെഡി ആക്കുക, അല്ലെങ്കിൽ തീയതി മാറ്റാൻ പറയുക.', 'तारीख निकल गई पर Ready नहीं किया।'],
     ['fTabToday', 'Today', 'ഇന്ന്', 'आज'], ['fTabUp', 'Upcoming', 'വരാനുള്ളത്', 'आने वाले'], ['fTabMiss', 'Not marked', 'രേഖപ്പെടുത്താത്തത്', 'दर्ज नहीं'], ['fTabDone', 'Fitting done', 'ഫിറ്റിംഗ് കഴിഞ്ഞത്', 'फिटिंग पूरी'], ['fTabMonth', 'This month', 'ഈ മാസം', 'इस महीने'],
     ['fMissHint', 'The fitting date is over but these were not marked Done. Open and mark Done, or reschedule.', 'ഫിറ്റിംഗ് തീയതി കഴിഞ്ഞു, പക്ഷേ ചെയ്തതായി രേഖപ്പെടുത്തിയിട്ടില്ല. തുറന്ന് Done ആക്കുക, അല്ലെങ്കിൽ തീയതി മാറ്റാൻ പറയുക.', 'तारीख निकल गई पर Done नहीं किया। खोलकर Done करें।'],
     ['fMonTotal', 'Fittings this month', 'ഈ മാസത്തെ ഫിറ്റിംഗ്', 'इस महीने की फिटिंग'], ['fMonDone', 'Done', 'കഴിഞ്ഞത്', 'पूरी'], ['fMonLeft', 'Still to do', 'ഇനി ബാക്കി', 'बाकी'], ['fMonMiss', 'Not marked', 'രേഖപ്പെടുത്താത്തത്', 'दर्ज नहीं'], ['fByDate', 'Remaining, date by date', 'ബാക്കിയുള്ളത് തീയതി തിരിച്ച്', 'बाकी, तारीख अनुसार'], ['fNone', 'Nothing here', 'ഒന്നുമില്ല', 'कुछ नहीं'],
@@ -878,44 +880,59 @@ ACT['rem-go'] = function (el) { var r = el.getAttribute('data-r'), t = el.getAtt
 
 /* ---------- orders list ---------- */
 function activeStaff() { return D('staff').filter(function (s) { return s.active !== false; }); }
+function ordKind() { return is('fitting') ? 'f' : is('production') ? 'p' : is('sales') ? 's' : ''; }
+var TABRE = /^[pfs](today|up|miss|go|done|month)$/;
+function ordTab(k) { var t = curTab('orders', k + 'today'); if (!TABRE.test(t) || t.charAt(0) !== k) t = (t === 'up' ? k + 'up' : k + 'today'); return t; }
+function ordDate(k, o) { return k === 'p' ? o.prodDate : o.fitDate; }
+function ordScope(k, o) { return k === 'p' ? o.status === 'new' : orderOpen(o); }
+function ordDone(k, o) { return k === 'p' ? (o.status === 'ready' || o.status === 'fitted' || o.status === 'closed') : (o.status === 'fitted' || o.status === 'closed'); }
+function ordMiss(k) { var t = todayStr(); return D('orders').filter(function (o) { return ordScope(k, o) && ordDate(k, o) && ordDate(k, o) < t; }); }
 VIEWS.orders = function () {
-  var fo = is('fitting'), def = is('production') ? 'prod' : fo ? 'ftoday' : 'up', tab = curTab('orders', def);
-  if (fo && !FTABS[tab]) tab = 'ftoday';
-  var tabs = fo ? [['ftoday', T('fTabToday')], ['fup', T('fTabUp')], ['fmiss', T('fTabMiss') + (fitMiss().length ? ' (' + fitMiss().length + ')' : '')], ['fdone', T('fTabDone')], ['fmonth', T('fTabMonth')]] : [['up', T('tabUpcoming')], ['prod', T('tabProduce')], ['fit', T('tabFitting')], ['done', T('tabDone')]];
-  var h = '';
+  var k = ordKind(), h = '';
   if (is('sales', 'owner')) h += '<button class="btn primary block" style="margin-bottom:10px" data-act="ord-new">+ ' + esc(T('newOrder')) + '</button>';
-  h += '<div class="tabs">' + tabs.map(function (x) { return '<button class="' + (tab === x[0] ? 'on' : '') + '" data-act="tab" data-t="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
-  h += '<input type="search" id="oq" data-inp="oq" placeholder="' + esc(T('search')) + '" value="' + esc(S.q) + '" style="margin-bottom:10px"><div id="olist">' + orderList(tab) + '</div>';
+  if (k) {
+    var tab = ordTab(k), miss = ordMiss(k).length;
+    var tabs = [[k + 'today', T('fTabToday')], [k + 'up', T('fTabUp')], [k + 'miss', T('fTabMiss') + (miss ? ' (' + miss + ')' : '')], [k + 'go', T('tabOngoing')], [k + 'done', k === 'p' ? T('tabReadyDone') : T('fTabDone')], [k + 'month', T('fTabMonth')]];
+    h += '<div class="tabs">' + tabs.map(function (x) { return '<button class="' + (tab === x[0] ? 'on' : '') + '" data-act="tab" data-t="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+    return h + '<input type="search" id="oq" data-inp="oq" placeholder="' + esc(T('search')) + '" value="' + esc(S.q) + '" style="margin-bottom:10px"><div id="olist">' + orderList(tab) + '</div>';
+  }
+  var tab2 = curTab('orders', 'up'); if (TABRE.test(tab2)) tab2 = 'up';
+  var tabs2 = [['up', T('tabUpcoming')], ['prod', T('tabProduce')], ['fit', T('tabFitting')], ['done', T('tabDone')]];
+  h += '<div class="tabs">' + tabs2.map(function (x) { return '<button class="' + (tab2 === x[0] ? 'on' : '') + '" data-act="tab" data-t="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+  h += '<input type="search" id="oq" data-inp="oq" placeholder="' + esc(T('search')) + '" value="' + esc(S.q) + '" style="margin-bottom:10px"><div id="olist">' + orderList(tab2) + '</div>';
   return h;
 };
-var FTABS = { ftoday: 1, fup: 1, fmiss: 1, fdone: 1, fmonth: 1 };
-function fitMiss() { var t = todayStr(); return D('orders').filter(function (o) { return orderOpen(o) && o.fitDate && o.fitDate < t; }); }
-function fitUpcomingDates(n) { var t = todayStr(), m = {}; D('orders').forEach(function (o) { if (orderOpen(o) && o.fitDate && o.fitDate > t) m[o.fitDate] = 1; }); return Object.keys(m).sort().slice(0, n); }
-function fitMonthReport() {
-  var t = todayStr(), m = monthOf(t), all = D('orders').filter(function (o) { return o.fitDate && monthOf(o.fitDate) === m && o.status !== 'cancelled'; });
-  var done = all.filter(function (o) { return o.status === 'fitted' || o.status === 'closed'; }), left = all.filter(function (o) { return orderOpen(o) && o.fitDate >= t; }), miss = all.filter(function (o) { return orderOpen(o) && o.fitDate < t; });
-  var h = kpiHtml([[T('fMonTotal'), '' + all.length, 'red'], [T('fMonDone'), '' + done.length], [T('fMonLeft'), '' + left.length], [T('fMonMiss'), '' + miss.length]]);
-  var by = {}; left.forEach(function (o) { (by[o.fitDate] || (by[o.fitDate] = [])).push(o); });
+function fitMiss() { return ordMiss('f'); }
+function fitUpcomingDates(n, k) { k = k || 'f'; var t = todayStr(), m = {}; D('orders').forEach(function (o) { var d = ordDate(k, o); if (ordScope(k, o) && d && d > t) m[d] = 1; }); return Object.keys(m).sort().slice(0, n); }
+function fitMonthReport(k) {
+  k = k || 'f';
+  var t = todayStr(), m = monthOf(t), all = D('orders').filter(function (o) { var d = ordDate(k, o); return d && monthOf(d) === m && o.status !== 'cancelled'; });
+  var done = all.filter(function (o) { return ordDone(k, o); }), left = all.filter(function (o) { return ordScope(k, o) && ordDate(k, o) >= t; }), miss = all.filter(function (o) { return ordScope(k, o) && ordDate(k, o) < t; });
+  var h = kpiHtml([[k === 'p' ? T('pMonTotal') : T('fMonTotal'), '' + all.length, 'red'], [T('fMonDone'), '' + done.length], [T('fMonLeft'), '' + left.length], [T('fMonMiss'), '' + miss.length]]);
+  var by = {}; left.forEach(function (o) { var d = ordDate(k, o); (by[d] || (by[d] = [])).push(o); });
   var ds = Object.keys(by).sort();
   h += '<div class="sec">' + esc(T('fByDate')) + '</div>' + (ds.length ? ds.map(function (d) { return '<div class="card"><div class="row sp"><b>' + esc(fdate(d)) + '</b><span class="chip info">' + by[d].length + '</span></div><div class="sm mut">' + esc(by[d].map(function (o) { return (o.custPlace || o.custName || ''); }).join(' · ')) + '</div></div>'; }).join('') : '<div class="empty">' + esc(T('fNone')) + '</div>');
   return h;
 }
 function orderList(tab) {
-  if (tab === 'fmonth') return fitMonthReport();
   var q = (S.q || '').toLowerCase(), os = D('orders').slice();
-  if (FTABS[tab]) {
-    var t = todayStr(), ud = fitUpcomingDates(2);
+  if (TABRE.test(tab)) {
+    var k = tab.charAt(0), kind = tab.slice(1);
+    if (kind === 'month') return fitMonthReport(k);
+    var t = todayStr(), ud = fitUpcomingDates(2, k);
     os = os.filter(function (o) {
       if (q && (String(o.no) + ' ' + o.custName + ' ' + o.custPlace + ' ' + itemsSummary(o, 50)).toLowerCase().indexOf(q) < 0) return false;
-      if (tab === 'fdone') return o.status === 'fitted' || o.status === 'closed';
-      if (!orderOpen(o) || !o.fitDate) return false;
-      if (tab === 'ftoday') return o.fitDate === t;
-      if (tab === 'fup') return ud.indexOf(o.fitDate) >= 0;
-      return o.fitDate < t;
+      if (kind === 'done') return ordDone(k, o);
+      if (!ordScope(k, o)) return false;
+      if (kind === 'go') return true;
+      var d = ordDate(k, o); if (!d) return false;
+      if (kind === 'today') return d === t;
+      if (kind === 'up') return ud.indexOf(d) >= 0;
+      return d < t;
     });
-    os.sort(function (a, b) { if (tab === 'fdone') return (b.fittedAt || b.createdAt || 0) - (a.fittedAt || a.createdAt || 0); return a.fitDate > b.fitDate ? 1 : a.fitDate < b.fitDate ? -1 : 0; });
-    if (tab === 'fdone') os = os.slice(0, 60);
-    return (tab === 'fmiss' && os.length ? '<div class="banner" style="margin-bottom:10px">' + esc(T('fMissHint')) + '</div>' : '') + (os.length ? os.map(orderCard).join('') : '<div class="empty">' + esc(T('fNone')) + '</div>');
+    os.sort(function (a, b) { if (kind === 'done') return (b.fittedAt || b.readyAt || b.createdAt || 0) - (a.fittedAt || a.readyAt || a.createdAt || 0); var x = ordDate(k, a) || '9999', y = ordDate(k, b) || '9999'; return x > y ? 1 : x < y ? -1 : 0; });
+    if (kind === 'done') os = os.slice(0, 60);
+    return (kind === 'miss' && os.length ? '<div class="banner" style="margin-bottom:10px">' + esc(T(k === 'p' ? 'pMissHint' : 'fMissHint')) + '</div>' : '') + (os.length ? os.map(orderCard).join('') : '<div class="empty">' + esc(T('fNone')) + '</div>');
   }
   os = os.filter(function (o) {
     if (q && (String(o.no) + ' ' + o.custName + ' ' + o.custPlace + ' ' + itemsSummary(o, 50)).toLowerCase().indexOf(q) < 0) return false;
@@ -930,7 +947,7 @@ function orderList(tab) {
   os.sort(function (a, b) { if (tab === 'done') return (b.createdAt || 0) - (a.createdAt || 0); var x = a[key] || '9999', y = b[key] || '9999'; return x > y ? 1 : x < y ? -1 : 0; });
   return os.length ? os.map(orderCard).join('') : '<div class="empty">' + esc(T('noOrders')) + '</div>';
 }
-CHG.oq = function (t) { S.q = t.value; var e = qs('olist'), ct = curTab('orders', is('production') ? 'prod' : is('fitting') ? 'ftoday' : 'up'); if (is('fitting') && !FTABS[ct]) ct = 'ftoday'; if (e) e.innerHTML = orderList(ct); };
+CHG.oq = function (t) { S.q = t.value; var e = qs('olist'), k = ordKind(), ct = k ? ordTab(k) : curTab('orders', 'up'); if (!k && TABRE.test(ct)) ct = 'up'; if (e) e.innerHTML = orderList(ct); };
 ACT['ord-open'] = function (el) { openOrder(el.getAttribute('data-id')); };
 
 /* ---------- messages ---------- */
@@ -1820,7 +1837,6 @@ VIEWS.me = function () {
   if (!me || !s) return '<div class="empty">' + esc(T('noProfile')) + '</div>';
   var m = S.att || monthOf(todayStr()), p = byId('pay', me) || {}, inc = incInfo(me), c = calcPay(me, m);
   var h = '<div class="hero"><small>' + esc(s.id) + ' · ' + esc(s.designation || '') + '</small><b>' + esc(s.name) + '</b></div>';
-  if (p.wage) h += '<div class="kpis"><div class="kpi"><small>' + esc(T('dailyWage')) + '</small><b class="num">' + money(p.wage) + '</b></div>' + (inc ? '<div class="kpi"><small>' + esc(T('nextInc')) + '</small><b style="font-size:15px">' + esc(fdate(inc.due)) + '</b><div class="xs mut">' + esc(dayWord(inc.due)) + (inc.last ? ' · ' + esc(T('lastInc')) + ' ' + esc(fdateS(inc.last)) : '') + '</div></div>' : '') + '</div>';
   h += monthNav('mnav');
   var first = pd(m + '-01'), n = daysIn(m), cells = '';
   cells += DOW[S.lang].map(function (x) { return '<div class="h">' + esc(x) + '</div>'; }).join('');
