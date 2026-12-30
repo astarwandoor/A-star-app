@@ -619,6 +619,8 @@ ACT['demo-reset'] = function () { DB.reset(); seedDemo(DB); toast('Demo data res
     ['qs_draft', 'Draft', 'ഡ്രാഫ്റ്റ്', 'ड्राफ्ट'], ['qs_sent', 'Sent', 'അയച്ചു', 'भेजा'], ['qs_accepted', 'Accepted', 'അംഗീകരിച്ചു', 'स्वीकृत'], ['qs_invoiced', 'Invoiced', 'ഇൻവോയ്സ് ആയി', 'इनवॉइस बना'], ['qs_rejected', 'Rejected', 'നിരസിച്ചു', 'अस्वीकृत'],
     // ---- orders
     ['newOrder', 'New order', 'പുതിയ ഓർഡർ', 'नया ऑर्डर'], ['editOrder', 'Edit order', 'ഓർഡർ തിരുത്തുക', 'ऑर्डर बदलें'], ['noOrders', 'No orders', 'ഓർഡറുകൾ ഇല്ല', 'कोई ऑर्डर नहीं'], ['openOrders', 'Open orders', 'തുറന്ന ഓർഡറുകൾ', 'चालू ऑर्डर'],
+    ['backOngoing', 'Not ready · back to ongoing', 'റെഡി അല്ല · നടക്കുന്നതിലേക്ക്', 'तैयार नहीं · जारी में'], ['clearMark', 'Clear mark (not marked)', 'രേഖപ്പെടുത്തിയത് മായ്ക്കുക', 'निशान हटाएं'], ['clearFitMark', 'Clear fitting mark', 'ഫിറ്റിംഗ് മാർക്ക് മായ്ക്കുക', 'फिटिंग निशान हटाएं'], ['undoFitted', 'Undo Done (not fitted yet)', 'ഡൺ തിരുത്തുക (ഫിറ്റിംഗ് കഴിഞ്ഞിട്ടില്ല)', 'Done वापस करें'],
+    ['nUnready', '{no} · {c}: production is back to ongoing', '{no} · {c}: പ്രൊഡക്ഷൻ വീണ്ടും നടക്കുന്നു', '{no} · {c}: प्रोडक्शन फिर जारी'],
     ['tabOngoing', 'Ongoing', 'നടക്കുന്നത്', 'जारी'], ['tabReadyDone', 'Production ready', 'പ്രൊഡക്ഷൻ കഴിഞ്ഞത്', 'प्रोडक्शन तैयार'], ['pMonTotal', 'Productions this month', 'ഈ മാസത്തെ പ്രൊഡക്ഷൻ', 'इस महीने प्रोडक्शन'],
     ['pMissHint', 'The production date is over but these are not marked Ready. Open and mark Ready, or ask for a new date.', 'പ്രൊഡക്ഷൻ തീയതി കഴിഞ്ഞു, പക്ഷേ റെഡി ആക്കിയിട്ടില്ല. തുറന്ന് റെഡി ആക്കുക, അല്ലെങ്കിൽ തീയതി മാറ്റാൻ പറയുക.', 'तारीख निकल गई पर Ready नहीं किया।'],
     ['fTabToday', 'Today', 'ഇന്ന്', 'आज'], ['fTabUp', 'Upcoming', 'വരാനുള്ളത്', 'आने वाले'], ['fTabMiss', 'Not marked', 'രേഖപ്പെടുത്താത്തത്', 'दर्ज नहीं'], ['fTabDone', 'Fitting done', 'ഫിറ്റിംഗ് കഴിഞ്ഞത്', 'फिटिंग पूरी'], ['fTabMonth', 'This month', 'ഈ മാസം', 'इस महीने'],
@@ -757,7 +759,8 @@ function pimg(code, photo) { return photo || ('img/' + String(code || '').replac
 function lineImg(l) { var p = l.pid ? prodOf(l.pid) : null; return l.photo || (p && p.photo) || (l.custom ? '' : pimg(l.code || (p && p.code))); }
 function fitLate(o) { return o.status === 'ready' && !!o.fitDate && o.fitDate < todayStr(); }
 function lateDays(a, b) { return a && b && a < b ? Math.round((pd(b) - pd(a)) / 86400000) : 0; }
-function orderStale(o) { return !!o.fitDate && o.fitDate < todayStr() && (o.fitOk === 'ok' || o.status === 'fitted'); }
+function orderStale(o) { return o.status === 'ready' && o.fitOk === 'ok' && !!o.fitDate && o.fitDate < todayStr(); }
+function fullDone(o) { return o.status === 'fitted' || o.status === 'closed' || orderStale(o); }
 function orderOpen(o) { return o.status !== 'closed' && o.status !== 'cancelled' && o.status !== 'fitted'; }
 function itemsSummary(o, n) {
   var a = (o.lines || []).map(function (l) { return (l.code ? l.code + ' ' : '') + l.name + ' ×' + qtyU(l); });
@@ -884,8 +887,8 @@ function ordKind() { return is('fitting') ? 'f' : is('production') ? 'p' : is('s
 var TABRE = /^[pfs](today|up|miss|go|done|month)$/;
 function ordTab(k) { var t = curTab('orders', k + 'today'); if (!TABRE.test(t) || t.charAt(0) !== k) t = (t === 'up' ? k + 'up' : k + 'today'); return t; }
 function ordDate(k, o) { return k === 'p' ? o.prodDate : o.fitDate; }
-function ordScope(k, o) { return k === 'p' ? o.status === 'new' : orderOpen(o); }
-function ordDone(k, o) { return k === 'p' ? (o.status === 'ready' || o.status === 'fitted' || o.status === 'closed') : (o.status === 'fitted' || o.status === 'closed'); }
+function ordScope(k, o) { return k === 'p' ? o.status === 'new' : (orderOpen(o) && !orderStale(o)); }
+function ordDone(k, o) { return k === 'p' ? (o.status === 'ready' || o.status === 'fitted' || o.status === 'closed') : fullDone(o); }
 function ordMiss(k) { var t = todayStr(); return D('orders').filter(function (o) { return ordScope(k, o) && ordDate(k, o) && ordDate(k, o) < t; }); }
 VIEWS.orders = function () {
   var k = ordKind(), h = '';
@@ -936,9 +939,9 @@ function orderList(tab) {
   }
   os = os.filter(function (o) {
     if (q && (String(o.no) + ' ' + o.custName + ' ' + o.custPlace + ' ' + itemsSummary(o, 50)).toLowerCase().indexOf(q) < 0) return false;
-    if (tab === 'done') return !orderOpen(o) || (!isOwner() && orderStale(o));
+    if (tab === 'done') return !orderOpen(o) || orderStale(o);
     if (!orderOpen(o)) return false;
-    if (!isOwner() && orderStale(o)) return false;
+    if (orderStale(o)) return false;
     if (tab === 'prod') return o.status === 'new' || o.status === 'ready';
     if (tab === 'fit') return !!o.fitDate;
     return true;
@@ -990,7 +993,10 @@ function openOrder(id) {
   var acts = '';
   if (o.status !== 'cancelled') {
     if (canProd && o.status === 'new') acts += '<div class="two" style="margin-bottom:8px">' + (o.prodOk === 'ok' ? '<button class="btn ok" disabled>✓ ' + esc(T('prodYes')) + '</button>' : '<button class="btn ok" data-act="ord-prod-ok" data-id="' + esc(o.id) + '">✓ ' + esc(T('prodOkBtn')) + '</button>') + '<button class="btn bad" data-act="ord-prod-no" data-id="' + esc(o.id) + '">✗ ' + esc(T('prodNoBtn')) + '</button></div>';
-    if (canProd && o.status === 'new') acts += '<button class="btn block" style="margin-bottom:8px" data-act="ord-ready" data-id="' + esc(o.id) + '">📦 ' + esc(T('markReady')) + '</button>';
+    if (canProd && o.status === 'new') acts += '<button class="btn block" style="margin-bottom:8px" data-act="ord-ready" data-id="' + esc(o.id) + '">📦 ' + esc(T('markReady')) + '</button>' + (o.prodOk ? '<button class="btn block sm" style="margin-bottom:8px" data-act="ord-prod-clear" data-id="' + esc(o.id) + '">↩ ' + esc(T('clearMark')) + '</button>' : '');
+    if (canProd && o.status === 'ready') acts += '<div class="two" style="margin-bottom:8px"><button class="btn" data-act="ord-unready" data-id="' + esc(o.id) + '">↩ ' + esc(T('backOngoing')) + '</button><button class="btn bad" data-act="ord-prod-no" data-id="' + esc(o.id) + '">✗ ' + esc(T('prodNoBtn')) + '</button></div>';
+    if (canFit && o.fitOk && (o.status === 'new' || o.status === 'ready')) acts += '<button class="btn block sm" style="margin-bottom:8px" data-act="ord-fit-clear" data-id="' + esc(o.id) + '">↩ ' + esc(T('clearFitMark')) + '</button>';
+    if (canFit && o.status === 'fitted') acts += '<button class="btn block" style="margin-bottom:8px" data-act="ord-unfit" data-id="' + esc(o.id) + '">↩ ' + esc(T('undoFitted')) + '</button>';
     if (canFit && (o.status === 'new' || o.status === 'ready')) {
       acts += '<button class="btn block" style="margin-bottom:8px" data-act="ord-crew" data-id="' + esc(o.id) + '">👷 ' + esc(T('pickCrew')) + '</button>';
       acts += '<div class="two" style="margin-bottom:8px"><button class="btn ok" data-act="ord-fit-ok" data-id="' + esc(o.id) + '">✓ ' + esc(T('fitOkBtn')) + '</button><button class="btn bad" data-act="ord-fit-no" data-id="' + esc(o.id) + '">✗ ' + esc(T('fitNoBtn')) + '</button></div>';
@@ -1016,8 +1022,12 @@ function reasonSheet(title, cb) {
 }
 ACT['reason-go'] = function () { var f = S.sheetFn, t = val('rs_txt').trim(); if (!t) { toast(T('reasonNeeded')); return; } closeSheet(); if (f) f(t); };
 ACT['ord-prod-ok'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { prodOk: 'ok', prodNote: '', prodBy: myName(), history: hist(o, 'Production ongoing') }); notify(['sales', 'owner'], T('nProdOk', { no: o.no, c: o.custName })); closeSheet(); toast(T('saved')); };
-ACT['ord-prod-no'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); reasonSheet(T('prodNoBtn'), function (r) { upd('orders', o.id, { prodOk: 'no', prodNote: r, prodBy: myName(), history: hist(o, 'Pending, not ready: ' + r) }); notify(['sales', 'owner'], T('nProdNo', { no: o.no, c: o.custName, r: r }), { urgent: true, orderId: o.id }); txReason(o.id, 'prodNote'); toast(T('saved')); }); };
+ACT['ord-prod-no'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); reasonSheet(T('prodNoBtn'), function (r) { upd('orders', o.id, { status: o.status === 'ready' ? 'new' : o.status, readyAt: null, prodOk: 'no', prodNote: r, prodBy: myName(), history: hist(o, 'Pending, not ready: ' + r) }); notify(['sales', 'owner'], T('nProdNo', { no: o.no, c: o.custName, r: r }), { urgent: true, orderId: o.id }); txReason(o.id, 'prodNote'); toast(T('saved')); }); };
 ACT['ord-ready'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { status: 'ready', prodOk: 'ok', prodNote: '', prodNoteTx: null, readyAt: Date.now(), prodBy: myName(), history: hist(o, 'Production ready' + (lateDays(o.prodDate, todayStr()) ? ' (' + lateDays(o.prodDate, todayStr()) + ' day late)' : '')), prodLateDays: lateDays(o.prodDate, todayStr()) }); notify(['sales', 'owner', 'fitting'], T('nReady', { no: o.no, c: o.custName }), { orderId: o.id }); closeSheet(); toast(T('saved')); };
+ACT['ord-unready'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { status: 'new', prodOk: 'ok', readyAt: null, prodLateDays: null, prodBy: myName(), history: hist(o, 'Production back to ongoing') }); notify(['sales', 'owner', 'fitting'], T('nUnready', { no: o.no, c: o.custName }), { orderId: o.id }); closeSheet(); toast(T('saved')); };
+ACT['ord-prod-clear'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { prodOk: null, prodNote: '', prodNoteTx: null, prodBy: myName(), history: hist(o, 'Production mark cleared') }); closeSheet(); toast(T('saved')); };
+ACT['ord-fit-clear'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { fitOk: null, fitNote: '', fitNoteTx: null, fitBy: myName(), history: hist(o, 'Fitting mark cleared') }); closeSheet(); toast(T('saved')); };
+ACT['ord-unfit'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { status: o.readyAt ? 'ready' : 'new', fittedAt: null, fitLateDays: null, fitBy: myName(), history: hist(o, 'Done undone (fitting not finished)') }); closeSheet(); toast(T('saved')); };
 ACT['ord-fit-ok'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { fitOk: 'ok', fitNote: '', fitBy: myName(), history: hist(o, 'Fitting OK for ' + o.fitDate) }); notify(['sales', 'owner'], T('nFitOk', { no: o.no, d: fdateS(o.fitDate) })); closeSheet(); toast(T('saved')); };
 ACT['ord-fit-no'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); reasonSheet(T('fitNoBtn'), function (r) { upd('orders', o.id, { fitOk: 'delay', fitNote: r, fitBy: myName(), history: hist(o, 'Cannot fit on ' + o.fitDate + ': ' + r) }); notify(['sales', 'owner'], T('nFitNo', { no: o.no, d: fdateS(o.fitDate), r: r }), { urgent: true, orderId: o.id }); txReason(o.id, 'fitNote'); toast(T('saved')); }); };
 ACT['ord-fitted'] = function (el) { var o = byId('orders', el.getAttribute('data-id')); upd('orders', o.id, { status: 'fitted', fittedAt: Date.now(), fitBy: myName(), history: hist(o, 'Done (fitted / delivered)' + (lateDays(o.fitDate, todayStr()) ? ' (' + lateDays(o.fitDate, todayStr()) + ' day late - fitting team)' : '')), fitLateDays: lateDays(o.fitDate, todayStr()) }); notify(['sales', 'owner'], T('nFitted', { no: o.no, c: o.custName })); closeSheet(); toast(T('saved')); };
